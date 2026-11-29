@@ -19,6 +19,11 @@ on:
         description: 'App Check 활성화 여부'
         required: true
         type: boolean
+      use_nginx:
+        description: 'nginx 컨테이너 사용 여부 — 설정 파일과 Origin 인증서를 서버에 올린다 (#158)'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   deploy:
@@ -108,6 +113,23 @@ jobs:
         run: |
           scp ${{ inputs.compose_file }} lightsail:/opt/aircheck/${{ inputs.compose_file }}
 
+      # 8-1. nginx 설정 파일 + Cloudflare Origin 인증서 (use_nginx일 때만)
+      # 인증서는 Firebase 키처럼 배포 때마다 시크릿에서 써 준다 → 서버를 새로 만들어도 손으로 복사할 게 없다.
+      - name: Upload nginx config and origin certificate
+        if: inputs.use_nginx
+        env:
+          ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
+          ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
+        run: |
+          printf '%s\n' "$ORIGIN_CERT" > /tmp/origin.pem
+          printf '%s\n' "$ORIGIN_KEY" > /tmp/origin.key
+          chmod 600 /tmp/origin.key
+          ssh lightsail "mkdir -p /opt/aircheck/nginx /opt/aircheck/certs"
+          scp deploy/nginx/default.conf lightsail:/opt/aircheck/nginx/default.conf
+          scp /tmp/origin.pem /tmp/origin.key lightsail:/opt/aircheck/certs/
+          ssh lightsail "chmod 644 /opt/aircheck/certs/origin.pem && chmod 600 /opt/aircheck/certs/origin.key"
+          rm -f /tmp/origin.pem /tmp/origin.key
+
       # 9. 새 이미지로 컨테이너 교체
       - name: Deploy with Docker Compose
         run: |
@@ -116,6 +138,13 @@ jobs:
              cd /opt/aircheck && \
              docker compose --env-file aircheck.env -f ${{ inputs.compose_file }} pull app && \
              docker compose --env-file aircheck.env -f ${{ inputs.compose_file }} up -d"
+
+      # 9-1. nginx 설정 다시 읽기 (use_nginx일 때만)
+      # 마운트한 설정 파일·인증서 내용만 바뀌면 compose는 nginx 컨테이너를 다시 만들지 않으므로 직접 reload한다.
+      - name: Reload nginx
+        if: inputs.use_nginx
+        run: |
+          ssh lightsail "docker exec aircheck-nginx nginx -t && docker exec aircheck-nginx nginx -s reload"
 
       # 10. 헬스 체크
       - name: Health Check
