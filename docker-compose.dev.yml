@@ -34,6 +34,8 @@ services:
     # ports 없음 — nginx가 Docker 내부망으로 app:8080에 붙는다. 외부에서 8080으로 직접 들어올 길을 막는다 (#159).
     volumes:
       - /opt/aircheck/firebase-key.json:/opt/aircheck/firebase-key.json:ro
+      # 파일 로그 — 배포 때 컨테이너를 새로 만들어도 남도록 named volume에 둔다 (#159)
+      - app_logs:/app/logs
     depends_on:
       db:
         condition: service_healthy
@@ -60,3 +62,4 @@ services:
 
 volumes:
   mariadb_data:
+  app_logs:
