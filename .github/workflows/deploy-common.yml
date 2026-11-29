@@ -19,11 +19,6 @@ on:
         description: 'App Check 활성화 여부'
         required: true
         type: boolean
-      use_nginx:
-        description: 'nginx 컨테이너 사용 여부 — 설정 파일과 Origin 인증서를 서버에 올린다 (#158)'
-        required: false
-        default: false
-        type: boolean
 
 jobs:
   deploy:
@@ -113,10 +108,9 @@ jobs:
         run: |
           scp ${{ inputs.compose_file }} lightsail:/opt/aircheck/${{ inputs.compose_file }}
 
-      # 8-1. nginx 설정 파일 + Cloudflare Origin 인증서 (use_nginx일 때만)
+      # 8-1. nginx 설정 파일 + Cloudflare Origin 인증서
       # 인증서는 Firebase 키처럼 배포 때마다 시크릿에서 써 준다 → 서버를 새로 만들어도 손으로 복사할 게 없다.
       - name: Upload nginx config and origin certificate
-        if: inputs.use_nginx
         env:
           ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
           ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
@@ -139,20 +133,28 @@ jobs:
              docker compose --env-file aircheck.env -f ${{ inputs.compose_file }} pull app && \
              docker compose --env-file aircheck.env -f ${{ inputs.compose_file }} up -d"
 
-      # 9-1. nginx 설정 다시 읽기 (use_nginx일 때만)
+      # 9-1. nginx 설정 다시 읽기
       # 마운트한 설정 파일·인증서 내용만 바뀌면 compose는 nginx 컨테이너를 다시 만들지 않으므로 직접 reload한다.
       - name: Reload nginx
-        if: inputs.use_nginx
         run: |
           ssh lightsail "docker exec aircheck-nginx nginx -t && docker exec aircheck-nginx nginx -s reload"
 
-      # 10. 헬스 체크
+      # 10. 헬스 체크 — 서버 안에서 nginx(443) → app 경로로 확인 (#159)
+      # 외부에서 IP:8080으로 확인하면 8080을 열어 둬야 하고, 방화벽을 Cloudflare IP만 허용하면 외부 확인이 막힌다.
+      # -k: Origin 인증서는 Cloudflare만 신뢰하므로 curl 검증은 끈다. 연결·프록시 동작만 본다.
+      # 512MB 서버라 기동 시간이 들쭉날쭉해서 고정 sleep 대신 10초 간격으로 최대 5분 재시도한다.
       - name: Health Check
         run: |
-          echo "Waiting for app to start..."
-          sleep 60
-          curl -f http://${{ secrets.LIGHTSAIL_HOST }}:8080/actuator/health || exit 1
-          echo "[${{ inputs.environment }}] Deploy successful!"
+          for i in $(seq 1 30); do
+            if ssh lightsail "curl -fsk -o /dev/null https://localhost/actuator/health"; then
+              echo "[${{ inputs.environment }}] Deploy successful! (${i}회차)"
+              exit 0
+            fi
+            echo "Waiting for app to start... (${i}/30)"
+            sleep 10
+          done
+          echo "[${{ inputs.environment }}] Health check failed"
+          exit 1
 
       # 11. 안 쓰는 이미지 정리
       - name: Clean up old images
