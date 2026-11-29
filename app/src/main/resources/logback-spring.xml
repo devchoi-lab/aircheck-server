@@ -91,8 +91,9 @@
         <logger name="com.seriouschoi.aircheck" level="DEBUG"/>
     </springProfile>
 
-    <!-- 운영/스테이징: 파일 + 콘솔 (30일/90일 보관) -->
-    <springProfile name="prod,staging">
+    <!-- 서버(prod/dev/staging): 파일 + 콘솔 (30일/90일 보관) -->
+    <!-- dev가 빠져 있으면 어느 블록에도 안 걸려 root 로거에 appender가 없다 → dev 서버에 앱 로그가 안 남는다 (#159) -->
+    <springProfile name="prod,dev,staging">
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
