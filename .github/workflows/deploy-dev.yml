@@ -22,5 +22,4 @@ jobs:
       image_tag: dev
       compose_file: docker-compose.dev.yml
       appcheck_enabled: false
-      use_nginx: true
     secrets: inherit

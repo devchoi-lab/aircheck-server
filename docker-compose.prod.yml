@@ -9,7 +9,23 @@
 # /opt/aircheck/aircheck.env 하나의 파일이 두 가지 역할을 겸함:
 #   1. app 컨테이너에 주입되는 런타임 환경변수 (env_file:)
 #   2. 이 파일 안에서 ${DB_NAME} 같은 치환에 쓰이는 값 (--env-file)
+#
+# 앞단은 dev와 같은 nginx 컨테이너가 80/443을 받는다. app은 외부 포트를 열지 않는다 (#159).
 services:
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: aircheck-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # 설정 파일과 Origin 인증서는 배포 워크플로우가 서버에 올려 둔다 (deploy-common.yml).
+      - /opt/aircheck/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - /opt/aircheck/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
   app:
     image: ghcr.io/devchoi-lab/aircheck-server:latest
     container_name: aircheck-app
@@ -19,8 +35,7 @@ services:
       - SPRING_PROFILES_ACTIVE=prod
       # 기존 systemd 유닛의 -Xmx256m과 동일 — 서버 메모리가 작아서 JVM 힙 상한을 반드시 걸어야 함
       - JAVA_TOOL_OPTIONS=-Xmx256m
-    ports:
-      - "8080:8080"
+    # ports 없음 — nginx가 Docker 내부망으로 app:8080에 붙는다.
     volumes:
       # Firebase 서비스 계정 키 - 호스트 파일을 그대로 바인드 마운트 (이미지에는 안 들어있음)
       - /opt/aircheck/firebase-key.json:/opt/aircheck/firebase-key.json:ro
