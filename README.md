@@ -23,6 +23,9 @@
 
 ### 멀티모듈 + 헥사고날 (Port-Adapter)
 
+> 아래 모듈 목록은 **2026-11-29 기준 예시**다. 의존 구조를 설명하려는 것이라 모듈이 바뀌어도 따로 고치지 않는다.
+> 현재 모듈 목록과 각 모듈의 역할은 `settings.gradle.kts` 주석을 본다.
+
 의존 방향은 `→`로 쓴다 (왼쪽이 오른쪽을 사용한다).
 
 - `:app` → 모든 `:feature:*`, `:core:*` (부트스트랩, 빈 조립)
@@ -37,58 +40,20 @@
 - 어댑터끼리, feature끼리는 서로 의존하지 않는다.
 - 어댑터는 `:core:domain`의 Port를 구현하고, feature는 UseCase를 호출한다. 둘을 이어 붙이는 곳은 `:app`뿐이다.
 
-### 모듈 구성
-
-| 모듈 | 역할 |
-|------|------|
-| `:app` | Spring Boot 진입점, 설정 |
-| `:feature:weather` | 날씨/대기질 REST API |
-| `:feature:push` | 푸시 구독 REST API |
-| `:feature:app-version` | 앱 버전 확인 REST API |
-| `:feature:admin` | 관리자 API (사용량, 버전) |
-| `:core:service` | 비즈니스 로직 |
-| `:core:domain` | Port 인터페이스, 도메인 모델 |
-| `:core:kma-adapter` | 기상청 API (초단기/단기예보) |
-| `:core:airkorea-adapter` | 에어코리아 API |
-| `:core:fcm-adapter` | Firebase FCM 푸시 |
-| `:core:persistence-adapter` | JPA + MariaDB |
-| `:core:firebase-adapter` | Firebase 초기화, AppCheck 필터 |
-| `:core:bjd-matcher` | 좌표 → 법정동 매칭 |
-| `:util:kma-region` | 기상청 예보구역 코드 매핑 |
-| `:util:logging` | 로깅 확장 (에러 ID 부여) |
-
 ---
 
-## API 엔드포인트
+## API 문서 (Swagger)
 
-### 날씨/대기질
+엔드포인트 목록과 요청/응답 형식은 Swagger UI에서 본다. 코드의 어노테이션에서 만들어지므로 따로 고칠 필요가 없다.
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| `GET` | `/api/v1/weather/combined?lat=&lng=` | 통합 (날씨+대기질) |
-| `POST` | `/api/v1/weather/batch` | 다중 위치 일괄 조회 |
+| 경로 | 내용 |
+|------|------|
+| `/swagger-ui.html` | Swagger UI |
+| `/api-docs` | OpenAPI JSON |
 
-### 앱 버전
-
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| `GET` | `/api/v1/app/version?platform=&versionCode=` | 버전 체크 |
-
-### Admin (인증 필요)
-
-> **헤더**: `X-Admin-Key: {ADMIN_API_KEY}`
-
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| `GET` | `/admin/api-usage/today` | 오늘 API 사용량 |
-| `GET` | `/admin/api-usage/remaining` | 잔여 호출 수 |
-| `POST` | `/admin/app-version` | 앱 버전 설정 |
-
-### Admin 웹 페이지
-
-| URL | 설명 |
-|-----|------|
-| `/admin` | React 기반 관리 페이지 |
+- 서버 주소 앞에 붙여 쓴다 (주소는 아래 "배포 > 환경", 로컬은 `http://localhost:8080`).
+- prod는 App Check 필터 때문에 Swagger도 401이 난다. dev나 로컬에서 본다.
+- Admin API는 `X-Admin-Key: {ADMIN_API_KEY}` 헤더가 필요하다. 관리 웹 페이지는 `/admin`.
 
 ---
 
@@ -106,42 +71,40 @@
 
 ## 환경 변수
 
-| 변수 | 설명 | 필수 |
-|------|------|------|
-| `AIRKOREA_API_KEY` | 에어코리아 API 키 | ✅ |
-| `KMA_API_KEY` | 기상청 API 키 | ✅ |
-| `ADMIN_API_KEY` | 관리자 API 인증 키 | ✅ |
-| `FIREBASE_CREDENTIALS_JSON` | Firebase 서비스 계정 | |
-| `DB_HOST`, `DB_USER`, `DB_PASSWORD` | MariaDB 연결 | |
+앱이 읽는 환경변수는 모두 `app/src/main/resources/application.yml`에 `${이름:기본값}` 형식으로 있다. 목록은 거기서 본다.
+
+- `${DB_USER}`처럼 기본값이 없으면 필수, `${APPCHECK_ENABLED:false}`처럼 `:` 뒤에 값이 있으면 생략 가능하다.
+- 값을 넣는 곳: 로컬은 `local.properties`(아래 "로컬 실행"), 서버는 배포 때 GitHub Environment 시크릿으로 `/opt/aircheck/aircheck.env`를 만든다 (`.github/workflows/deploy-common.yml`).
 
 ---
 
 ## 배포
 
+### 환경
+
+| 환경 | 주소 | 배포 시점 | compose 파일 |
+|------|------|-----------|--------------|
+| prod | `https://api.todaygonggi.com` | `master` 푸시 | `docker-compose.prod.yml` |
+| dev | `https://dev-api.todaygonggi.com` | `main` 푸시 (PR 머지) | `docker-compose.dev.yml` |
+
 ### 현재 구성
 
+서버는 환경마다 AWS Lightsail 인스턴스 하나이고, 모든 것을 Docker Compose로 띄운다.
+
 ```
-AWS Lightsail ($3.50/월)
-├── nginx (리버스 프록시)
-└── systemd (Spring Boot JAR)
+dev:  앱 ──HTTPS──▶ Cloudflare(프록시) ──HTTPS──▶ nginx 컨테이너 ──▶ app 컨테이너 ──▶ db 컨테이너
+prod: 앱 ──HTTPS──▶ 호스트 nginx(Let's Encrypt) ──▶ app 컨테이너 ──▶ db 컨테이너
 ```
 
-### 수동 배포
-
-```bash
-# 빌드
-./gradlew :app:bootJar
-
-# 서버 전송
-scp app/build/libs/app-*.jar ec2-user@서버:/opt/aircheck/app.jar
-
-# 재시작
-ssh ec2-user@서버 "sudo systemctl restart aircheck"
-```
+- dev의 nginx 설정은 `deploy/nginx/default.conf`, 인증서는 Cloudflare Origin 인증서다 (#158).
+- prod는 아직 예전 방식이다 ([위키: HTTPS 설정](https://github.com/devchoi-lab/aircheck-server/wiki/https-nginx-letsencrypt)). dev와 같은 구조로 옮기는 건 #159.
 
 ### CI/CD
 
-- **Push to main** → GitHub Actions → 자동 빌드 & 배포
+- **PR** → 테스트 (`test.yml`)
+- **main 푸시** → 테스트 → 이미지 빌드(`:dev`) → dev 배포 (`deploy-dev.yml`)
+- **master 푸시** → 테스트 → 이미지 빌드(`:latest`) → prod 배포 (`deploy.yml`)
+- 배포 단계는 `deploy-common.yml`을 같이 쓴다. 시크릿(환경변수, Firebase 키, 인증서)은 GitHub Environment(`dev`/`prod`)에서 배포 때마다 서버에 다시 쓴다.
 
 ---
 
