@@ -96,7 +96,7 @@
 ```
 
 - nginx 설정은 `deploy/nginx/default.conf`, 인증서는 Cloudflare Origin 인증서다 (#158, #159).
-- 외부에 열린 포트는 nginx 80/443뿐이고, 방화벽에서 Cloudflare IP만 허용한다. 방화벽 규칙은 `deploy/firewall/lightsail-firewall.sh`로 맞춘다 (#159).
+- 외부에 열린 포트는 nginx 80/443뿐이고, 방화벽에서 Cloudflare IP만 허용한다. 방화벽 규칙은 AWS CloudShell에서 `deploy/firewall/lightsail_firewall.py`로 맞춘다 (#159).
 
 ### CI/CD
 
