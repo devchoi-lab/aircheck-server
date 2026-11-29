@@ -89,15 +89,14 @@
 
 ### 현재 구성
 
-서버는 환경마다 AWS Lightsail 인스턴스 하나이고, 모든 것을 Docker Compose로 띄운다.
+서버는 환경마다 AWS Lightsail 인스턴스 하나이고, 모든 것을 Docker Compose로 띄운다. dev와 prod 구조는 같다.
 
 ```
-dev:  앱 ──HTTPS──▶ Cloudflare(프록시) ──HTTPS──▶ nginx 컨테이너 ──▶ app 컨테이너 ──▶ db 컨테이너
-prod: 앱 ──HTTPS──▶ 호스트 nginx(Let's Encrypt) ──▶ app 컨테이너 ──▶ db 컨테이너
+앱 ──HTTPS──▶ Cloudflare(프록시) ──HTTPS──▶ nginx 컨테이너 ──▶ app 컨테이너 ──▶ db 컨테이너
 ```
 
-- dev의 nginx 설정은 `deploy/nginx/default.conf`, 인증서는 Cloudflare Origin 인증서다 (#158).
-- prod는 아직 예전 방식이다 ([위키: HTTPS 설정](https://github.com/devchoi-lab/aircheck-server/wiki/https-nginx-letsencrypt)). dev와 같은 구조로 옮기는 건 #159.
+- nginx 설정은 `deploy/nginx/default.conf`, 인증서는 Cloudflare Origin 인증서다 (#158, #159).
+- 외부에 열린 포트는 nginx 80/443뿐이고, 방화벽에서 Cloudflare IP만 허용한다. 방화벽 규칙은 AWS CloudShell에서 `deploy/firewall/lightsail_firewall.py`로 맞춘다 (#159).
 
 ### CI/CD
 
