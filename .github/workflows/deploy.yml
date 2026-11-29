@@ -22,4 +22,6 @@ jobs:
       image_tag: latest
       compose_file: docker-compose.prod.yml
       appcheck_enabled: true
+      # prod는 아직 호스트 nginx + Let's Encrypt. 컨테이너 nginx로 옮기는 건 #159.
+      use_nginx: false
     secrets: inherit
