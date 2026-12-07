@@ -62,30 +62,20 @@ class CalculateBaseTimeTest {
         assertEquals("20261112" to "2000", result)
     }
 
-    // ── 중기예보 (06시·18시 발표) ──
+    // ── 중기예보 (18시 1회 발표) ──
 
     @Test
-    fun `중기예보는, 06시 전이면 전날 18시 발표를 쓴다`() {
-        val result = calculateMidFcstBase(at(2026, 11, 13, 5, 59))
+    fun `중기예보는, 18시 전이면 전날 18시 발표를 쓴다`() {
+        val result = calculateMidFcstBase(at(2026, 11, 30, 17, 59))
 
-        assertEquals(12, result.dayOfMonth)
-        assertEquals(18, result.hour)
-    }
-
-    @Test
-    fun `중기예보는, 06시 이후 18시 전이면 오늘 06시 발표를 쓴다`() {
-        val result = calculateMidFcstBase(at(2026, 11, 12, 17, 59))
-
-        assertEquals(6, result.hour)
-        assertEquals(12, result.dayOfMonth)
+        assertEquals("202611291800", result.toMidFcstTmFc())
     }
 
     @Test
     fun `중기예보는, 18시 이후면 오늘 18시 발표를 쓴다`() {
-        val result = calculateMidFcstBase(at(2026, 11, 12, 18, 0))
+        val result = calculateMidFcstBase(at(2026, 11, 30, 18, 0))
 
-        assertEquals(18, result.hour)
-        assertEquals(12, result.dayOfMonth)
+        assertEquals("202611301800", result.toMidFcstTmFc())
     }
 
     private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int) =

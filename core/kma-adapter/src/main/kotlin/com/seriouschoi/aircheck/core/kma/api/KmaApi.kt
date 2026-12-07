@@ -131,8 +131,8 @@ interface KmaMidApi {
          */
         @RequestParam("regId") regId: String,
         /**
-         * 발표시각 (yyyyMMddHH00, KST). 하루 2회 고정: 0600, 1800
-         * 예: 202410230600 (2024-10-23 06:00 발표)
+         * 발표시각 (yyyyMMddHH00, KST). 하루 1회 고정: 1800 (2026-11-26부터)
+         * 예: 202612071800 (2026-12-07 18:00 발표)
          * 계산: [calculateMidFcstBase], [toMidFcstTmFc] 참조
          */
         @RequestParam("tmFc") tmFc: String
@@ -163,8 +163,8 @@ interface KmaMidApi {
          */
         @RequestParam("regId") regId: String,
         /**
-         * 발표시각 (yyyyMMddHH00, KST). 하루 2회 고정: 0600, 1800
-         * 예: 202410230600 (2024-10-23 06:00 발표)
+         * 발표시각 (yyyyMMddHH00, KST). 하루 1회 고정: 1800 (2026-11-26부터)
+         * 예: 202612071800 (2026-12-07 18:00 발표)
          * 계산: [calculateMidFcstBase], [toMidFcstTmFc] 참조
          */
         @RequestParam("tmFc") tmFc: String
