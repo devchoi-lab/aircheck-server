@@ -53,11 +53,13 @@ class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
             amSky = SkyCondition.CLEAR,
             pmSky = SkyCondition.OVERCAST,
             amPrecipitationType = PrecipitationType.NONE,
-            pmPrecipitationType = PrecipitationType.SHOWER
+            pmPrecipitationType = PrecipitationType.SHOWER,
+            isPartial = true
         )
 
         val node = objectMapper.readTree(objectMapper.writeValueAsString(forecast))
 
         assertEquals("2026-03-20", node["date"].asText())
+        assertEquals(true, node["isPartial"]?.asBoolean())
     }
 }

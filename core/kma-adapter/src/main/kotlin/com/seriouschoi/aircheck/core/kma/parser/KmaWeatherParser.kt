@@ -112,6 +112,7 @@ internal fun parseExtendedHourlyForecast(items: List<FcstDto>): List<HourlyForec
  *
  * 값이 없거나 숫자로 읽을 수 없으면 기본값(0, 맑음 등)으로 채우지 않고 null로 둔다.
  * 오전/오후는 예보 시각이 12시 이전/이후인지로 나눈다.
+ * 받은 날짜를 모두 담는다. 하루 전체를 덮지 못한 날은 [DailyForecast.isPartial]로 알린다.
  */
 internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
     val dateFmt = DateTimeFormatter.ofPattern("yyyyMMdd")
@@ -151,7 +152,14 @@ internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
             maxTemp = maxTemp,
             amPrecipProb = amPop, pmPrecipProb = pmPop,
             amSky = amSky, pmSky = pmSky,
-            amPrecipitationType = amPty, pmPrecipitationType = pmPty
+            amPrecipitationType = amPty, pmPrecipitationType = pmPty,
+            isPartial = !coversWholeDay(dateItems)
         )
-    }.sortedBy { it.date }.take(3)
+    }.sortedBy { it.date }
+}
+
+/** 0시대부터 21시 이후까지 있으면 하루 전체로 본다. 먼 날짜는 3시간 간격이라 마지막 예보가 21시다. */
+private fun coversWholeDay(dateItems: List<FcstDto>): Boolean {
+    val hours = dateItems.mapNotNull { it.fcstTime.take(2).toIntOrNull() }
+    return 0 in hours && hours.any { it >= 21 }
 }

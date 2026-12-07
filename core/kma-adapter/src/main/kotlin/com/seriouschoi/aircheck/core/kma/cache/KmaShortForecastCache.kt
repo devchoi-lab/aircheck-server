@@ -68,11 +68,12 @@ class KmaShortForecastCache(
 
     /**
      * 단기예보조회. 최대 +5일 예보
+     * 시각·항목마다 한 행이라 5일치는 1000행을 넘는다. 잘리지 않게 넉넉히 요청한다.
      */
     private fun fetchVilageFcstItems(nx: Int, ny: Int, baseDate: String, baseTime: String): List<FcstDto> =
         runWithUsage("KMA_VILAGE_FCST", apiUsagePort) {
             val response = kmaApi.getVilageFcst(
-                serviceKey = apiKey, pageNo = 1, numOfRows = 1000, dataType = "JSON",
+                serviceKey = apiKey, pageNo = 1, numOfRows = 2000, dataType = "JSON",
                 baseDate = baseDate, baseTime = baseTime, nx = nx, ny = ny
             )
             val parsed: KmaApiDto<FcstDto> = forecastJson.decodeFromString<KmaApiDto<FcstDto>>(response)
