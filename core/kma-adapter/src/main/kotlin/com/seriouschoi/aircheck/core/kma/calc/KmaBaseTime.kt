@@ -21,15 +21,12 @@ internal fun calculateVilageFcstBaseDateTime(kstNow: LocalDateTime = LocalDateTi
 }
 
 /**
- * 중기예보 발표시각 계산 (KST, 06시·18시).
+ * 중기예보 발표시각 계산 (KST, 하루 1회 18시. 2026-11-26부터 06시 발표가 없어졌다).
  * 중기예보의 "N일 후"는 이 발표일(날짜) 기준이다.
  */
 internal fun calculateMidFcstBase(kstNow: LocalDateTime = LocalDateTime.now(KST_ZONE)): LocalDateTime {
-    return when {
-        kstNow.hour < 6  -> kstNow.minusDays(1).withHour(18)
-        kstNow.hour < 18 -> kstNow.withHour(6)
-        else           -> kstNow.withHour(18)
-    }
+    val baseDay = if (kstNow.hour < 18) kstNow.minusDays(1) else kstNow
+    return baseDay.withHour(18)
 }
 
 /** 중기예보 API의 tmFc 파라미터 (yyyyMMddHH00) */
