@@ -30,19 +30,17 @@ class ParseMidForecastTest {
         assertEquals(20, day3.pmPrecipProb)
         assertEquals(MidLandWeather(MidLandWeatherType.CLEAR, "맑음"), day3.amWeather)
         assertEquals(MidLandWeather(MidLandWeatherType.MOSTLY_CLOUDY, "구름많음"), day3.pmWeather)
-        assertEquals(8, result.days.size)
     }
 
     @Test
-    fun `중기육상예보는 값이 없으면 0이나 빈 문자열이 아니라 null이다`() {
-        val result = parseMidLandForecast(MidLandFcstDto(regId = "11B00000"), baseDate)
+    fun `중기육상예보는 모든 값이 없는 날짜를 담지 않고, 일부만 없으면 null로 둔다`() {
+        val result = parseMidLandForecast(MidLandFcstDto(regId = "11B00000", rnSt5Am = 10), baseDate)
 
-        result.days.forEach {
-            assertNull(it.amPrecipProb)
-            assertNull(it.pmPrecipProb)
-            assertNull(it.amWeather)
-            assertNull(it.pmWeather)
-        }
+        val day = result.days.single()
+        assertEquals(LocalDate.of(2026, 3, 25), day.date)
+        assertNull(day.pmPrecipProb)
+        assertNull(day.amWeather)
+        assertNull(day.pmWeather)
     }
 
     @Test
@@ -94,7 +92,7 @@ class ParseMidForecastTest {
     @Test
     fun `빈 문자열과 공백만 있는 값은 가져오지 못한 값이므로 null이다`() {
         val result = parseMidLandForecast(
-            MidLandFcstDto(regId = "11B00000", wf3Am = "", wf3Pm = "  "),
+            MidLandFcstDto(regId = "11B00000", rnSt3Am = 10, wf3Am = "", wf3Pm = "  "),
             baseDate
         )
 
@@ -115,12 +113,11 @@ class ParseMidForecastTest {
     }
 
     @Test
-    fun `중기기온예보는 값이 없으면 0도가 아니라 null이다`() {
-        val result = parseMidTaForecast(MidTaDto(regId = "11B10101"), baseDate)
+    fun `중기기온예보는 최저 최고가 모두 없는 날짜를 담지 않고, 하나만 없으면 0도가 아니라 null이다`() {
+        val result = parseMidTaForecast(MidTaDto(regId = "11B10101", taMin5 = 3), baseDate)
 
-        result.days.forEach {
-            assertNull(it.minTemp)
-            assertNull(it.maxTemp)
-        }
+        val day = result.days.single()
+        assertEquals(LocalDate.of(2026, 3, 25), day.date)
+        assertNull(day.maxTemp)
     }
 }

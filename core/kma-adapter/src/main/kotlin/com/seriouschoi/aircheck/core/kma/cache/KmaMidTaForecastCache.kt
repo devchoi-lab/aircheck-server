@@ -46,7 +46,7 @@ class KmaMidTaForecastCache(
 
 /**
  * 중기기온예보 항목에서 3~10일 예보를 만든다.
- * 값이 없으면 0도로 채우지 않고 null로 둔다.
+ * 값이 없으면 0도로 채우지 않고 null로 둔다. 최저·최고가 모두 없는 날짜는 담지 않는다.
  */
 internal fun parseMidTaForecast(item: MidTaDto, baseDate: LocalDate): MidTaForecast {
     val days = (3..10).map { offset ->
@@ -63,5 +63,5 @@ internal fun parseMidTaForecast(item: MidTaDto, baseDate: LocalDate): MidTaForec
             else -> MidTaForecastDay(date, null, null)
         }
     }
-    return MidTaForecast(days)
+    return MidTaForecast(days.filterNot { it.minTemp == null && it.maxTemp == null })
 }

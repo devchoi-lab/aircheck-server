@@ -57,7 +57,8 @@ data class HourlyForecast(
 )
 
 /**
- * 일별 예보 (단기예보 3일)
+ * 일별 예보 (단기예보). 단기예보가 주는 날짜를 모두 담아서 중기예보와 날짜가 겹칠 수 있다.
+ * 같은 날짜에 어느 쪽을 쓸지는 받는 쪽이 정한다.
  */
 data class DailyForecast(
     @Schema(description = "예보 날짜 (KST 기준, YYYY-MM-DD). 최저/최고기온과 오전/오후 구분도 KST 하루 기준", example = "2026-03-20")
@@ -77,7 +78,9 @@ data class DailyForecast(
     @Schema(description = "오전 강수형태 (기상청 PTY). 오전 예보 값이 없으면 null", nullable = true)
     val amPrecipitationType: PrecipitationType?,
     @Schema(description = "오후 강수형태 (기상청 PTY). 오후 예보 값이 없으면 null", nullable = true)
-    val pmPrecipitationType: PrecipitationType?
+    val pmPrecipitationType: PrecipitationType?,
+    @Schema(description = "하루 전체를 덮지 못한 날이면 true (0시대 또는 21시 이후 예보가 없음). 최저/최고기온 등이 일부 시간만 반영한 값일 수 있다")
+    val isPartial: Boolean
 )
 
 /**

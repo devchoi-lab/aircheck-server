@@ -154,4 +154,27 @@ class ParseDailyForecastTest {
 
         assertEquals(listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 21)), result.map { it.date })
     }
+
+    @Test
+    fun `받은 날짜를 모두 담는다`() {
+        val result = parseDailyForecast((20..25).map { item("TMP", "0600", "5.0", date = "202603$it") })
+
+        assertEquals(6, result.size)
+    }
+
+    @Test
+    fun `0시대부터 21시까지 있으면 온전한 날이고 아니면 반쪽이다`() {
+        val result = parseDailyForecast(
+            listOf(
+                item("TMP", "0000", "5.0", date = "20260320"),
+                item("TMP", "2100", "9.0", date = "20260320"),
+                item("TMP", "0900", "5.0", date = "20260321"), // 앞이 빠짐
+                item("TMP", "2300", "9.0", date = "20260321"),
+                item("TMP", "0000", "5.0", date = "20260322"), // 뒤가 빠짐
+                item("TMP", "1800", "9.0", date = "20260322")
+            )
+        )
+
+        assertEquals(listOf(false, true, true), result.map { it.isPartial })
+    }
 }

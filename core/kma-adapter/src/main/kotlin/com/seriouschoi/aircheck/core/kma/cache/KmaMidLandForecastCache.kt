@@ -109,6 +109,7 @@ private fun String?.toMidLandWeather(): MidLandWeather? {
 /**
  * 중기육상예보 항목에서 3~10일 예보를 만든다.
  * 값이 없으면 기본값(0, "")으로 채우지 않고 null로 둔다. 8~10일은 단일값을 오전/오후에 공통으로 쓴다.
+ * 모든 값이 없는 날짜는 담지 않는다 (발표시각에 따라 앞쪽 날짜는 값이 오지 않는다).
  * 날씨는 기상청 문구 원문과 타입을 함께 담는다.
  */
 internal fun parseMidLandForecast(item: MidLandFcstDto, baseDate: LocalDate): MidLandForecast {
@@ -126,5 +127,9 @@ internal fun parseMidLandForecast(item: MidLandFcstDto, baseDate: LocalDate): Mi
             else -> MidLandForecastDay(date, null, null, null, null)
         }
     }
-    return MidLandForecast(days)
+    return MidLandForecast(
+        days.filterNot {
+            it.amPrecipProb == null && it.pmPrecipProb == null && it.amWeather == null && it.pmWeather == null
+        }
+    )
 }
