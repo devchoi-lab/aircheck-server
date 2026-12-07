@@ -127,9 +127,8 @@ internal fun parseMidLandForecast(item: MidLandFcstDto, baseDate: LocalDate): Mi
             else -> MidLandForecastDay(date, null, null, null, null)
         }
     }
-    return MidLandForecast(
-        days.filterNot {
-            it.amPrecipProb == null && it.pmPrecipProb == null && it.amWeather == null && it.pmWeather == null
-        }
-    )
+    return MidLandForecast(days.filter { it.hasAnyValue() })
 }
+
+private fun MidLandForecastDay.hasAnyValue(): Boolean =
+    listOfNotNull(amPrecipProb, pmPrecipProb, amWeather, pmWeather).isNotEmpty()

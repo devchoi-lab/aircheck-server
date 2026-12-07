@@ -63,5 +63,7 @@ internal fun parseMidTaForecast(item: MidTaDto, baseDate: LocalDate): MidTaForec
             else -> MidTaForecastDay(date, null, null)
         }
     }
-    return MidTaForecast(days.filterNot { it.minTemp == null && it.maxTemp == null })
+    return MidTaForecast(days.filter { it.hasAnyValue() })
 }
+
+private fun MidTaForecastDay.hasAnyValue(): Boolean = listOfNotNull(minTemp, maxTemp).isNotEmpty()
