@@ -71,15 +71,38 @@ data class DailyForecast(
     val amPrecipProb: Int?,
     @Schema(description = "오후(12시 이후) 강수확률 최댓값 (%). 오후 예보 값이 없으면 null", nullable = true)
     val pmPrecipProb: Int?,
-    @Schema(description = "오전 하늘상태 (기상청 SKY). 오전 예보 값이 없으면 null", nullable = true)
+    @Schema(
+        description = "오전 하늘상태 (기상청 SKY). " +
+            "가장 많이 나온 값, 동률이면 더 흐린 값. " +
+            "오전 예보 값이 없으면 null",
+        nullable = true
+    )
     val amSky: SkyCondition?,
-    @Schema(description = "오후 하늘상태 (기상청 SKY). 오후 예보 값이 없으면 null", nullable = true)
+    @Schema(
+        description = "오후 하늘상태 (기상청 SKY). " +
+            "가장 많이 나온 값, 동률이면 더 흐린 값. " +
+            "오후 예보 값이 없으면 null",
+        nullable = true
+    )
     val pmSky: SkyCondition?,
-    @Schema(description = "오전 강수형태 (기상청 PTY). 오전 예보 값이 없으면 null", nullable = true)
+    @Schema(
+        description = "오전 강수형태 (기상청 PTY). " +
+            "대비가 가장 필요한 값, 비와 눈이 따로 나오면 RAIN_SNOW. " +
+            "오전 예보 값이 없으면 null",
+        nullable = true
+    )
     val amPrecipitationType: PrecipitationType?,
-    @Schema(description = "오후 강수형태 (기상청 PTY). 오후 예보 값이 없으면 null", nullable = true)
+    @Schema(
+        description = "오후 강수형태 (기상청 PTY). " +
+            "대비가 가장 필요한 값, 비와 눈이 따로 나오면 RAIN_SNOW. " +
+            "오후 예보 값이 없으면 null",
+        nullable = true
+    )
     val pmPrecipitationType: PrecipitationType?,
-    @Schema(description = "하루 전체를 덮지 못한 날이면 true (0시대 또는 21시 이후 예보가 없음). 최저/최고기온 등이 일부 시간만 반영한 값일 수 있다")
+    @Schema(
+        description = "하루 전체를 덮지 못한 날이면 true (0시대 또는 21시 이후 예보가 없음). " +
+            "최저/최고기온 등이 일부 시간만 반영한 값일 수 있다"
+    )
     val isPartial: Boolean
 )
 
