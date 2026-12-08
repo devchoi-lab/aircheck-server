@@ -144,6 +144,32 @@ class ParseDailyForecastTest {
     }
 
     @Test
+    fun `강수형태는 마지막 시각이 아니라 대비가 가장 필요한 값을 쓴다`() {
+        val result = parseDailyForecast(
+            listOf(
+                item("PTY", "0600", "1"), item("PTY", "1100", "0"), // 비 온 뒤 갬
+                item("PTY", "1300", "3"), item("PTY", "1500", "4") // 눈과 소나기
+            )
+        ).single()
+
+        assertEquals(PrecipitationType.RAIN, result.amPrecipitationType)
+        assertEquals(PrecipitationType.RAIN_SNOW, result.pmPrecipitationType)
+    }
+
+    @Test
+    fun `하늘상태는 가장 많이 나온 값을 쓰고 동률이면 더 흐린 값을 쓴다`() {
+        val result = parseDailyForecast(
+            listOf(
+                item("SKY", "0600", "1"), item("SKY", "0900", "1"), item("SKY", "1100", "4"),
+                item("SKY", "1300", "4"), item("SKY", "1500", "1")
+            )
+        ).single()
+
+        assertEquals(SkyCondition.CLEAR, result.amSky)
+        assertEquals(SkyCondition.OVERCAST, result.pmSky)
+    }
+
+    @Test
     fun `날짜별로 나뉘고 날짜순으로 정렬된다`() {
         val result = parseDailyForecast(
             listOf(

@@ -112,6 +112,7 @@ internal fun parseExtendedHourlyForecast(items: List<FcstDto>): List<HourlyForec
  *
  * 값이 없거나 숫자로 읽을 수 없으면 기본값(0, 맑음 등)으로 채우지 않고 null로 둔다.
  * 오전/오후는 예보 시각이 12시 이전/이후인지로 나눈다.
+ * 반나절의 강수확률은 최댓값, 강수형태와 하늘상태는 [representativePrecipitationType], [representativeSky]로 고른다.
  * 받은 날짜를 모두 담는다. 하루 전체를 덮지 못한 날은 [DailyForecast.isPartial]로 알린다.
  */
 internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
@@ -120,8 +121,8 @@ internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
         var minTemp: Double? = null
         var maxTemp: Double? = null
         var amPop: Int? = null; var pmPop: Int? = null
-        var amSky: SkyCondition? = null; var pmSky: SkyCondition? = null
-        var amPty: PrecipitationType? = null; var pmPty: PrecipitationType? = null
+        val amSkies = mutableListOf<SkyCondition>(); val pmSkies = mutableListOf<SkyCondition>()
+        val amPtys = mutableListOf<PrecipitationType>(); val pmPtys = mutableListOf<PrecipitationType>()
         dateItems.forEach { item ->
             val isAm = (item.fcstTime.substring(0, 2).toIntOrNull() ?: 0) < 12
             when (item.category) {
@@ -139,10 +140,10 @@ internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
                     if (isAm) amPop = maxOf(amPop ?: p, p) else pmPop = maxOf(pmPop ?: p, p)
                 }
                 "SKY" -> item.fcstValue.toSkyConditionOrNull()?.let { s ->
-                    if (isAm) amSky = s else pmSky = s
+                    (if (isAm) amSkies else pmSkies).add(s)
                 }
                 "PTY" -> item.fcstValue.toPrecipitationTypeOrNull()?.let { p ->
-                    if (isAm) amPty = p else pmPty = p
+                    (if (isAm) amPtys else pmPtys).add(p)
                 }
             }
         }
@@ -151,8 +152,9 @@ internal fun parseDailyForecast(items: List<FcstDto>): List<DailyForecast> {
             minTemp = minTemp,
             maxTemp = maxTemp,
             amPrecipProb = amPop, pmPrecipProb = pmPop,
-            amSky = amSky, pmSky = pmSky,
-            amPrecipitationType = amPty, pmPrecipitationType = pmPty,
+            amSky = representativeSky(amSkies), pmSky = representativeSky(pmSkies),
+            amPrecipitationType = representativePrecipitationType(amPtys),
+            pmPrecipitationType = representativePrecipitationType(pmPtys),
             isPartial = !coversWholeDay(dateItems)
         )
     }.sortedBy { it.date }
