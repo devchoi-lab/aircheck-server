@@ -2,16 +2,20 @@ package com.seriouschoi.aircheck.core.kma
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcst
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import com.seriouschoi.aircheck.core.kma.api.KmaApi
 import com.seriouschoi.aircheck.core.kma.calc.KmaGridConverter
 import com.seriouschoi.aircheck.core.kma.calc.calculateBaseDateTime
+import com.seriouschoi.aircheck.core.kma.calc.calculateVilageFcstBaseDateTime
 import com.seriouschoi.aircheck.core.kma.common.forecastJson
 import com.seriouschoi.aircheck.core.kma.common.runWithUsage
+import com.seriouschoi.aircheck.core.kma.dto.FcstDto
 import com.seriouschoi.aircheck.core.kma.dto.KmaApiDto
 import com.seriouschoi.aircheck.core.kma.dto.NcstDto
 import com.seriouschoi.aircheck.core.kma.parser.parseUltraSrtNcst
+import com.seriouschoi.aircheck.core.kma.parser.parseVilageFcst
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
@@ -48,4 +52,25 @@ class KmaRawWeatherAdapter(
                 parseUltraSrtNcst(parsed.response.body?.items?.item ?: error("KMA NCST: no items"))
             }
         }.onFailure { log.error("초단기실황 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
+
+    /**
+     * 단기예보. 최대 +5일 예보이고 시각·항목마다 한 행이라 1000행을 넘는다. 잘리지 않게 넉넉히 요청한다.
+     */
+    override fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst> =
+        runCatching {
+            check(apiKey.isNotBlank()) { "KMA API key not configured" }
+            val grid = KmaGridConverter.toGrid(location.lat, location.lng)
+            val (baseDate, baseTime) = calculateVilageFcstBaseDateTime()
+            runWithUsage("KMA_VILAGE_FCST", apiUsagePort) {
+                val response = kmaApi.getVilageFcst(
+                    serviceKey = apiKey, pageNo = 1, numOfRows = 2000, dataType = "JSON",
+                    baseDate = baseDate, baseTime = baseTime, nx = grid.nx, ny = grid.ny
+                )
+                val parsed = forecastJson.decodeFromString<KmaApiDto<FcstDto>>(response)
+                check(parsed.response.header.resultCode == "00") {
+                    "KMA vilage fcst error: ${parsed.response.header.resultMsg}"
+                }
+                parseVilageFcst(parsed.response.body?.items?.item ?: error("KMA vilage fcst: no items"))
+            }
+        }.onFailure { log.error("단기예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 }

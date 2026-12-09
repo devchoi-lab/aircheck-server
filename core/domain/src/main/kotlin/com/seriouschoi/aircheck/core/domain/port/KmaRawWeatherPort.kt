@@ -2,6 +2,7 @@ package com.seriouschoi.aircheck.core.domain.port
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcst
 
 /**
  * 기상청(KMA) 응답을 가공 없이 조회하는 Port (아웃바운드)
@@ -13,4 +14,7 @@ import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
 interface KmaRawWeatherPort {
     /** 초단기실황 */
     fun getUltraSrtNcst(location: BjdLocation): Result<KmaUltraSrtNcst>
+
+    /** 단기예보 */
+    fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst>
 }

@@ -30,7 +30,7 @@ internal fun String.toPrecipitationTypeOrNull(): PrecipitationType? = toKmaCodeO
 }
 
 /** 결측이면 null, 정의되지 않은 코드면 UNKNOWN(경고 로그에 원래 코드를 남김). */
-private fun String.toSkyConditionOrNull(): SkyCondition? = toKmaCodeOrNull()?.let { code ->
+internal fun String.toSkyConditionOrNull(): SkyCondition? = toKmaCodeOrNull()?.let { code ->
     SkyCondition.fromCode(code).also {
         if (it == SkyCondition.UNKNOWN) codeLogger.warn { "정의되지 않은 SKY 코드: $code" }
     }
