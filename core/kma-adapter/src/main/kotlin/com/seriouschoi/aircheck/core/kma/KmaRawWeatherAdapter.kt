@@ -1,19 +1,26 @@
 package com.seriouschoi.aircheck.core.kma
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import com.seriouschoi.aircheck.core.kma.api.KmaApi
+import com.seriouschoi.aircheck.core.kma.api.KmaMidApi
 import com.seriouschoi.aircheck.core.kma.calc.KmaGridConverter
 import com.seriouschoi.aircheck.core.kma.calc.calculateBaseDateTime
+import com.seriouschoi.aircheck.core.kma.calc.calculateMidFcstBase
 import com.seriouschoi.aircheck.core.kma.calc.calculateVilageFcstBaseDateTime
+import com.seriouschoi.aircheck.core.kma.calc.toMidFcstTmFc
+import com.seriouschoi.aircheck.core.kma.calc.toMidLandRegId
 import com.seriouschoi.aircheck.core.kma.common.forecastJson
 import com.seriouschoi.aircheck.core.kma.common.runWithUsage
 import com.seriouschoi.aircheck.core.kma.dto.FcstDto
 import com.seriouschoi.aircheck.core.kma.dto.KmaApiDto
+import com.seriouschoi.aircheck.core.kma.dto.MidLandFcstDto
 import com.seriouschoi.aircheck.core.kma.dto.NcstDto
+import com.seriouschoi.aircheck.core.kma.parser.parseMidLandFcst
 import com.seriouschoi.aircheck.core.kma.parser.parseUltraSrtNcst
 import com.seriouschoi.aircheck.core.kma.parser.parseVilageFcst
 import org.slf4j.LoggerFactory
@@ -30,6 +37,7 @@ import org.springframework.stereotype.Component
 class KmaRawWeatherAdapter(
     @Value("\${kma.api.key:}") private val apiKey: String,
     private val kmaApi: KmaApi,
+    private val kmaMidApi: KmaMidApi,
     private val apiUsagePort: ApiUsagePort?
 ) : KmaRawWeatherPort {
 
@@ -73,4 +81,26 @@ class KmaRawWeatherAdapter(
                 parseVilageFcst(parsed.response.body?.items?.item ?: error("KMA vilage fcst: no items"))
             }
         }.onFailure { log.error("단기예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
+
+    /** 중기육상예보. 발표는 하루 1회(18시)이고, 예보구역은 법정동 코드로 정한다. */
+    override fun getMidLandFcst(location: BjdLocation): Result<KmaMidLandFcst> =
+        runCatching {
+            check(apiKey.isNotBlank()) { "KMA API key not configured" }
+            val regId = toMidLandRegId(location.doCode, location.sigunguCode)
+            val base = calculateMidFcstBase()
+            runWithUsage("KMA_MID_LAND_FCST", apiUsagePort) {
+                val response = kmaMidApi.getMidLandFcst(
+                    serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
+                    regId = regId, tmFc = base.toMidFcstTmFc()
+                )
+                check(response.isNotEmpty()) { "KMA mid-land fcst: empty response" }
+                val parsed = forecastJson.decodeFromString<KmaApiDto<MidLandFcstDto>>(response)
+                check(parsed.response.header.resultCode == "00") {
+                    "KMA mid-land fcst error: ${parsed.response.header.resultMsg}"
+                }
+                val item = parsed.response.body?.items?.item?.firstOrNull()
+                    ?: error("KMA mid-land fcst: no data")
+                parseMidLandFcst(item, base)
+            }
+        }.onFailure { log.error("중기육상예보 조회 실패 (doCode=${location.doCode}, sigunguCode=${location.sigunguCode})", it) }
 }
