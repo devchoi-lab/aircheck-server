@@ -2,6 +2,7 @@ package com.seriouschoi.aircheck.core.kma
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
@@ -19,10 +20,13 @@ import com.seriouschoi.aircheck.core.kma.common.runWithUsage
 import com.seriouschoi.aircheck.core.kma.dto.FcstDto
 import com.seriouschoi.aircheck.core.kma.dto.KmaApiDto
 import com.seriouschoi.aircheck.core.kma.dto.MidLandFcstDto
+import com.seriouschoi.aircheck.core.kma.dto.MidTaDto
 import com.seriouschoi.aircheck.core.kma.dto.NcstDto
 import com.seriouschoi.aircheck.core.kma.parser.parseMidLandFcst
+import com.seriouschoi.aircheck.core.kma.parser.parseMidTa
 import com.seriouschoi.aircheck.core.kma.parser.parseUltraSrtNcst
 import com.seriouschoi.aircheck.core.kma.parser.parseVilageFcst
+import com.seriouschoi.aircheck.util.kma.region.KmaMidRegionMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
@@ -103,4 +107,26 @@ class KmaRawWeatherAdapter(
                 parseMidLandFcst(item, base)
             }
         }.onFailure { log.error("중기육상예보 조회 실패 (doCode=${location.doCode}, sigunguCode=${location.sigunguCode})", it) }
+
+    /** 중기기온예보. 발표는 하루 1회(18시)이고, 예보구역은 위경도로 가장 가까운 지점을 고른다. */
+    override fun getMidTa(location: BjdLocation): Result<KmaMidTa> =
+        runCatching {
+            check(apiKey.isNotBlank()) { "KMA API key not configured" }
+            val regId = KmaMidRegionMapper.toTaRegId(location.lat, location.lng)
+            val base = calculateMidFcstBase()
+            runWithUsage("KMA_MID_TA", apiUsagePort) {
+                val response = kmaMidApi.getMidTa(
+                    serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
+                    regId = regId, tmFc = base.toMidFcstTmFc()
+                )
+                check(response.isNotEmpty()) { "KMA mid-ta: empty response" }
+                val parsed = forecastJson.decodeFromString<KmaApiDto<MidTaDto>>(response)
+                check(parsed.response.header.resultCode == "00") {
+                    "KMA mid-ta error: ${parsed.response.header.resultMsg}"
+                }
+                val item = parsed.response.body?.items?.item?.firstOrNull()
+                    ?: error("KMA mid-ta: no data")
+                parseMidTa(item, base)
+            }
+        }.onFailure { log.error("중기기온예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 }
