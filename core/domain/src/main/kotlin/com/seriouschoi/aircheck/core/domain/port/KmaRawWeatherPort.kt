@@ -1,0 +1,16 @@
+package com.seriouschoi.aircheck.core.domain.port
+
+import com.seriouschoi.aircheck.core.domain.model.BjdLocation
+import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
+
+/**
+ * 기상청(KMA) 응답을 가공 없이 조회하는 Port (아웃바운드)
+ *
+ * [KmaWeatherPort]와 달리 앱용으로 합치거나 계산하지 않고, 기상청이 준 항목을 그대로 담아 돌려준다.
+ * 실패 원인은 호출한 쪽이 보고 판단한다.
+ * 구현체: KmaRawWeatherAdapter
+ */
+interface KmaRawWeatherPort {
+    /** 초단기실황 */
+    fun getUltraSrtNcst(location: BjdLocation): Result<KmaUltraSrtNcst>
+}
