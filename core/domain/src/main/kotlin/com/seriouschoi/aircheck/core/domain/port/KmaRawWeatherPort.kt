@@ -1,6 +1,7 @@
 package com.seriouschoi.aircheck.core.domain.port
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 
@@ -17,4 +18,7 @@ interface KmaRawWeatherPort {
 
     /** 단기예보 */
     fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst>
+
+    /** 중기육상예보 */
+    fun getMidLandFcst(location: BjdLocation): Result<KmaMidLandFcst>
 }
