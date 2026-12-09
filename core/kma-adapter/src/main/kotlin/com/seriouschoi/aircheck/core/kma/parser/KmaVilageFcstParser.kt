@@ -1,7 +1,7 @@
 package com.seriouschoi.aircheck.core.kma.parser
 
-import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcst
-import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcstItem
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcstItem
 import com.seriouschoi.aircheck.core.kma.common.KST_ZONE
 import com.seriouschoi.aircheck.core.kma.dto.FcstDto
 import java.time.Instant

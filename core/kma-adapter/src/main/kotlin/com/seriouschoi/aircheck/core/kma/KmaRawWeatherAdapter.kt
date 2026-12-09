@@ -1,8 +1,8 @@
 package com.seriouschoi.aircheck.core.kma
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
-import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
-import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import com.seriouschoi.aircheck.core.kma.api.KmaApi

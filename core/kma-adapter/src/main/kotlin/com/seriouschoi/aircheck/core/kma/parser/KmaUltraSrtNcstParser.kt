@@ -1,6 +1,6 @@
 package com.seriouschoi.aircheck.core.kma.parser
 
-import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
 import com.seriouschoi.aircheck.core.domain.model.PrecipitationType
 import com.seriouschoi.aircheck.core.kma.common.KST_ZONE
 import com.seriouschoi.aircheck.core.kma.dto.NcstDto

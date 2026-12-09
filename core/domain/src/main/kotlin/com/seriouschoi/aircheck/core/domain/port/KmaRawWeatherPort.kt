@@ -1,8 +1,8 @@
 package com.seriouschoi.aircheck.core.domain.port
 
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
-import com.seriouschoi.aircheck.core.domain.model.KmaUltraSrtNcst
-import com.seriouschoi.aircheck.core.domain.model.KmaVilageFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 
 /**
  * 기상청(KMA) 응답을 가공 없이 조회하는 Port (아웃바운드)
