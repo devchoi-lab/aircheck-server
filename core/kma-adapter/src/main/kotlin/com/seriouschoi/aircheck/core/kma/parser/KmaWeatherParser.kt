@@ -20,10 +20,10 @@ private val codeLogger = KotlinLogging.logger {}
 private const val KMA_MISSING_ABS = 900
 
 /** 코드값 문자열을 Int로 읽는다. 숫자가 아니거나 결측값이면 null. */
-private fun String.toKmaCodeOrNull(): Int? = toIntOrNull()?.takeIf { kotlin.math.abs(it) < KMA_MISSING_ABS }
+internal fun String.toKmaCodeOrNull(): Int? = toIntOrNull()?.takeIf { kotlin.math.abs(it) < KMA_MISSING_ABS }
 
 /** 결측이면 null, 정의되지 않은 코드면 UNKNOWN(경고 로그에 원래 코드를 남김). */
-private fun String.toPrecipitationTypeOrNull(): PrecipitationType? = toKmaCodeOrNull()?.let { code ->
+internal fun String.toPrecipitationTypeOrNull(): PrecipitationType? = toKmaCodeOrNull()?.let { code ->
     PrecipitationType.fromCode(code).also {
         if (it == PrecipitationType.UNKNOWN) codeLogger.warn { "정의되지 않은 PTY 코드: $code" }
     }
