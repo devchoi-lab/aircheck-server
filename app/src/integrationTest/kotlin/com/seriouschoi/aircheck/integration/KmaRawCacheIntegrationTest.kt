@@ -1,0 +1,53 @@
+package com.seriouschoi.aircheck.integration
+
+import com.seriouschoi.aircheck.core.domain.model.BjdLocation
+import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.testcontainers.DockerClientFactory
+
+/**
+ * 기상청 원본 Redis 캐시 통합 테스트. (#180)
+ * 컨테이너와 설정은 [IntegrationTestBase]를 따른다.
+ */
+class KmaRawCacheIntegrationTest(
+    @Autowired private val kmaRawWeatherPort: KmaRawWeatherPort,
+    @Autowired private val redisTemplate: StringRedisTemplate
+) : IntegrationTestBase() {
+
+    // 서울시청. 초단기실황은 위경도(격자)만 쓴다.
+    private val seoul = BjdLocation(doCode = 11, sigunguCode = 11140, lat = 37.5665, lng = 126.9780)
+
+    @BeforeEach
+    fun setUp() {
+        redisTemplate.keys("kma:*").takeIf { it.isNotEmpty() }?.let { redisTemplate.delete(it) }
+        FakeExternalApis.reset()
+        FakeExternalApis.stubAllSuccess()
+    }
+
+    @Test
+    fun `같은 격자를 두 번 조회하면 기상청 초단기실황은 한 번만 호출된다`() {
+        val first = kmaRawWeatherPort.getUltraSrtNcst(seoul).getOrThrow()
+        val second = kmaRawWeatherPort.getUltraSrtNcst(seoul).getOrThrow()
+
+        assertEquals(first, second)
+        assertEquals(1, FakeExternalApis.requestCount("/kma/short/getUltraSrtNcst"))
+    }
+
+    @Test
+    fun `Redis가 응답하지 않아도 기상청을 직접 호출해 결과를 준다`() {
+        val docker = DockerClientFactory.instance().client()
+        docker.pauseContainerCmd(redis.containerId).exec()
+        try {
+            val result = kmaRawWeatherPort.getUltraSrtNcst(seoul)
+
+            assertEquals(FakeResponses.CURRENT_TEMPERATURE, result.getOrThrow().temperature)
+            assertEquals(1, FakeExternalApis.requestCount("/kma/short/getUltraSrtNcst"))
+        } finally {
+            docker.unpauseContainerCmd(redis.containerId).exec()
+        }
+    }
+}

@@ -9,6 +9,7 @@ import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import com.seriouschoi.aircheck.core.kma.api.KmaApi
 import com.seriouschoi.aircheck.core.kma.api.KmaMidApi
+import com.seriouschoi.aircheck.core.kma.cache.KmaRawCache
 import com.seriouschoi.aircheck.core.kma.calc.KmaGridConverter
 import com.seriouschoi.aircheck.core.kma.calc.calculateBaseDateTime
 import com.seriouschoi.aircheck.core.kma.calc.calculateMidFcstBase
@@ -30,19 +31,22 @@ import com.seriouschoi.aircheck.util.kma.region.KmaMidRegionMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.time.Duration
 
 /**
  * KmaRawWeatherPort 구현체.
  *
- * 기상청 응답을 가공 없이 돌려준다. 캐시는 쓰지 않는다.
+ * 기상청 응답을 가공 없이 돌려준다.
  * 실패는 삼키지 않고 Result.failure로 돌려준다.
+ * 초단기실황은 [KmaRawCache](Redis)에 캐시한다. 나머지는 아직 캐시하지 않는다. (#180)
  */
 @Component
 class KmaRawWeatherAdapter(
     @Value("\${kma.api.key:}") private val apiKey: String,
     private val kmaApi: KmaApi,
     private val kmaMidApi: KmaMidApi,
-    private val apiUsagePort: ApiUsagePort?
+    private val apiUsagePort: ApiUsagePort?,
+    private val cache: KmaRawCache
 ) : KmaRawWeatherPort {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -52,16 +56,20 @@ class KmaRawWeatherAdapter(
             check(apiKey.isNotBlank()) { "KMA API key not configured" }
             val grid = KmaGridConverter.toGrid(location.lat, location.lng)
             val (baseDate, baseTime) = calculateBaseDateTime()
-            runWithUsage("KMA_ULTRA_SRT_NCST", apiUsagePort) {
-                val response = kmaApi.getUltraSrtNcst(
-                    serviceKey = apiKey, pageNo = 1, numOfRows = 60, dataType = "JSON",
-                    baseDate = baseDate, baseTime = baseTime, nx = grid.nx, ny = grid.ny
-                )
-                val parsed = forecastJson.decodeFromString<KmaApiDto<NcstDto>>(response)
-                check(parsed.response.header.resultCode == "00") {
-                    "KMA NCST error: ${parsed.response.header.resultMsg}"
+            // 같은 격자·같은 발표시각이면 기상청 응답이 같다.
+            val key = "kma:ultra-srt-ncst:${grid.nx}_${grid.ny}:$baseDate$baseTime"
+            cache.getOrLoad(key, KmaUltraSrtNcst::class.java, CACHE_TTL) {
+                runWithUsage("KMA_ULTRA_SRT_NCST", apiUsagePort) {
+                    val response = kmaApi.getUltraSrtNcst(
+                        serviceKey = apiKey, pageNo = 1, numOfRows = 60, dataType = "JSON",
+                        baseDate = baseDate, baseTime = baseTime, nx = grid.nx, ny = grid.ny
+                    )
+                    val parsed = forecastJson.decodeFromString<KmaApiDto<NcstDto>>(response)
+                    check(parsed.response.header.resultCode == "00") {
+                        "KMA NCST error: ${parsed.response.header.resultMsg}"
+                    }
+                    parseUltraSrtNcst(parsed.response.body?.items?.item ?: error("KMA NCST: no items"))
                 }
-                parseUltraSrtNcst(parsed.response.body?.items?.item ?: error("KMA NCST: no items"))
             }
         }.onFailure { log.error("초단기실황 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 
@@ -129,4 +137,9 @@ class KmaRawWeatherAdapter(
                 parseMidTa(item, base)
             }
         }.onFailure { log.error("중기기온예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
+
+    private companion object {
+        /** 초단기실황은 매시 발표라, 키에 발표시각이 들어가 1시간이 지나면 어차피 새 키가 된다. */
+        val CACHE_TTL: Duration = Duration.ofMinutes(60)
+    }
 }
