@@ -39,6 +39,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Redis가 없어도 app은 동작해야 하므로(장애 시 기상청 직접 호출) healthy 조건은 걸지 않는다.
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   db:
@@ -58,6 +61,31 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # 캐시용 Redis (#180). 캐시라서 디스크에 저장하지 않고, 재시작하면 비어도 된다.
+  # ports 없음 — app만 Docker 내부망의 redis:6379로 붙는다.
+  redis:
+    image: redis:8-alpine
+    container_name: aircheck-redis
+    # REDIS_PASSWORD가 비어 있으면 compose가 바로 실패한다. 비밀번호 없이 뜨는 것을 막는다.
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD가 필요합니다}
+      --maxmemory 32mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    environment:
+      # healthcheck의 redis-cli가 쓰는 비밀번호
+      - REDISCLI_AUTH=${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # 서버 메모리가 빠듯해서 Redis가 app 몫을 넘보지 않게 상한을 건다.
+    mem_limit: 64m
     restart: unless-stopped
 
 volumes:

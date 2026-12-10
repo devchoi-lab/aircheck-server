@@ -13,9 +13,12 @@ services:
       - DB_NAME=aircheck
       - DB_USER=aircheck
       - DB_PASSWORD=aircheck
+      - REDIS_HOST=redis
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   # 로컬 개발 시 DB만 실행: docker compose up db -d
@@ -35,6 +38,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # 로컬 개발용 Redis (#180). 비밀번호 없이 127.0.0.1에만 연다.
+  # 로컬 개발 시 Redis만 실행: docker compose up redis -d
+  redis:
+    image: redis:8-alpine
+    command: redis-server --maxmemory 32mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+    ports:
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
 
 volumes:

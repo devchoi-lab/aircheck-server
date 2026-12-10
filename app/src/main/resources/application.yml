@@ -26,12 +26,20 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.MariaDBDialect
-        
-  # Cache
-  cache:
-    type: caffeine
-    caffeine:
-      spec: maximumSize=1000,expireAfterWrite=10m
+
+  # Redis (#180)
+  # 타임아웃 기본값은 60초라 Redis가 죽으면 요청마다 오래 멈춘다.
+  # 장애 시 기상청을 직접 호출하도록 짧게 둔다.
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 500ms
+      connect-timeout: 500ms
+      # Redis는 캐시로만 쓴다. Spring Data 저장소(Repository)는 JPA만 쓴다.
+      repositories:
+        enabled: false
 
 # 에어코리아 API
 airkorea:
@@ -70,6 +78,11 @@ management:
   endpoint:
     health:
       show-details: always
+  # 배포 워크플로우가 /actuator/health로 성공 여부를 판단한다.
+  # Redis가 없어도 서비스는 동작해야 하므로 health에서 Redis 항목을 뺀다. Redis 상태는 컨테이너 healthcheck로 본다. (#180)
+  health:
+    redis:
+      enabled: false
 
 logging:
   config: classpath:logback-spring.xml  # logback 설정 파일 명시 (src/main/resources/logback-spring.xml)
