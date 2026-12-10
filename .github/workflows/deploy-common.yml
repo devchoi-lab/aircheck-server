@@ -99,6 +99,8 @@ jobs:
           APPCHECK_ENABLED=${{ inputs.appcheck_enabled }}
           FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_PROJECT_NUMBER=${{ secrets.FIREBASE_PROJECT_NUMBER }}
+          REDIS_HOST=redis
+          REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
           ENVEOF
           sudo chown ec2-user:ec2-user /opt/aircheck/aircheck.env && \
           sudo chmod 600 /opt/aircheck/aircheck.env"

@@ -55,7 +55,9 @@ dependencies {
     implementation(libs.spring.boot.starter.cache)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.jpa)
-    
+    // Redis 연결 (#180). 캐시 모듈을 만들면 그쪽으로 옮긴다.
+    implementation(libs.spring.boot.starter.data.redis)
+
     // Kotlin
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlin.reflect)
