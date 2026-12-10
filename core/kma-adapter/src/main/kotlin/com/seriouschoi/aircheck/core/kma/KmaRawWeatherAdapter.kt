@@ -38,7 +38,7 @@ import java.time.Duration
  *
  * 기상청 응답을 가공 없이 돌려준다.
  * 실패는 삼키지 않고 Result.failure로 돌려준다.
- * 초단기실황은 [KmaRawCache](Redis)에 캐시한다. 나머지는 아직 캐시하지 않는다. (#180)
+ * 모든 응답을 [KmaRawCache](Redis)에 캐시한다. 키에 발표시각이 들어가 새로 발표되면 새 키가 된다. (#180)
  */
 @Component
 class KmaRawWeatherAdapter(
@@ -58,7 +58,7 @@ class KmaRawWeatherAdapter(
             val (baseDate, baseTime) = calculateBaseDateTime()
             // 같은 격자·같은 발표시각이면 기상청 응답이 같다.
             val key = "kma:ultra-srt-ncst:${grid.nx}_${grid.ny}:$baseDate$baseTime"
-            cache.getOrLoad(key, KmaUltraSrtNcst::class.java, CACHE_TTL) {
+            cache.getOrLoad(key, KmaUltraSrtNcst::class.java, ULTRA_SRT_NCST_TTL) {
                 runWithUsage("KMA_ULTRA_SRT_NCST", apiUsagePort) {
                     val response = kmaApi.getUltraSrtNcst(
                         serviceKey = apiKey, pageNo = 1, numOfRows = 60, dataType = "JSON",
@@ -81,16 +81,19 @@ class KmaRawWeatherAdapter(
             check(apiKey.isNotBlank()) { "KMA API key not configured" }
             val grid = KmaGridConverter.toGrid(location.lat, location.lng)
             val (baseDate, baseTime) = calculateVilageFcstBaseDateTime()
-            runWithUsage("KMA_VILAGE_FCST", apiUsagePort) {
-                val response = kmaApi.getVilageFcst(
-                    serviceKey = apiKey, pageNo = 1, numOfRows = 2000, dataType = "JSON",
-                    baseDate = baseDate, baseTime = baseTime, nx = grid.nx, ny = grid.ny
-                )
-                val parsed = forecastJson.decodeFromString<KmaApiDto<FcstDto>>(response)
-                check(parsed.response.header.resultCode == "00") {
-                    "KMA vilage fcst error: ${parsed.response.header.resultMsg}"
+            val key = "kma:vilage-fcst:${grid.nx}_${grid.ny}:$baseDate$baseTime"
+            cache.getOrLoad(key, KmaVilageFcst::class.java, VILAGE_FCST_TTL) {
+                runWithUsage("KMA_VILAGE_FCST", apiUsagePort) {
+                    val response = kmaApi.getVilageFcst(
+                        serviceKey = apiKey, pageNo = 1, numOfRows = 2000, dataType = "JSON",
+                        baseDate = baseDate, baseTime = baseTime, nx = grid.nx, ny = grid.ny
+                    )
+                    val parsed = forecastJson.decodeFromString<KmaApiDto<FcstDto>>(response)
+                    check(parsed.response.header.resultCode == "00") {
+                        "KMA vilage fcst error: ${parsed.response.header.resultMsg}"
+                    }
+                    parseVilageFcst(parsed.response.body?.items?.item ?: error("KMA vilage fcst: no items"))
                 }
-                parseVilageFcst(parsed.response.body?.items?.item ?: error("KMA vilage fcst: no items"))
             }
         }.onFailure { log.error("단기예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 
@@ -100,19 +103,23 @@ class KmaRawWeatherAdapter(
             check(apiKey.isNotBlank()) { "KMA API key not configured" }
             val regId = toMidLandRegId(location.doCode, location.sigunguCode)
             val base = calculateMidFcstBase()
-            runWithUsage("KMA_MID_LAND_FCST", apiUsagePort) {
-                val response = kmaMidApi.getMidLandFcst(
-                    serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
-                    regId = regId, tmFc = base.toMidFcstTmFc()
-                )
-                check(response.isNotEmpty()) { "KMA mid-land fcst: empty response" }
-                val parsed = forecastJson.decodeFromString<KmaApiDto<MidLandFcstDto>>(response)
-                check(parsed.response.header.resultCode == "00") {
-                    "KMA mid-land fcst error: ${parsed.response.header.resultMsg}"
+            val tmFc = base.toMidFcstTmFc()
+            val key = "kma:mid-land-fcst:$regId:$tmFc"
+            cache.getOrLoad(key, KmaMidLandFcst::class.java, MID_FCST_TTL) {
+                runWithUsage("KMA_MID_LAND_FCST", apiUsagePort) {
+                    val response = kmaMidApi.getMidLandFcst(
+                        serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
+                        regId = regId, tmFc = tmFc
+                    )
+                    check(response.isNotEmpty()) { "KMA mid-land fcst: empty response" }
+                    val parsed = forecastJson.decodeFromString<KmaApiDto<MidLandFcstDto>>(response)
+                    check(parsed.response.header.resultCode == "00") {
+                        "KMA mid-land fcst error: ${parsed.response.header.resultMsg}"
+                    }
+                    val item = parsed.response.body?.items?.item?.firstOrNull()
+                        ?: error("KMA mid-land fcst: no data")
+                    parseMidLandFcst(item, base)
                 }
-                val item = parsed.response.body?.items?.item?.firstOrNull()
-                    ?: error("KMA mid-land fcst: no data")
-                parseMidLandFcst(item, base)
             }
         }.onFailure { log.error("중기육상예보 조회 실패 (doCode=${location.doCode}, sigunguCode=${location.sigunguCode})", it) }
 
@@ -122,24 +129,36 @@ class KmaRawWeatherAdapter(
             check(apiKey.isNotBlank()) { "KMA API key not configured" }
             val regId = KmaMidRegionMapper.toTaRegId(location.lat, location.lng)
             val base = calculateMidFcstBase()
-            runWithUsage("KMA_MID_TA", apiUsagePort) {
-                val response = kmaMidApi.getMidTa(
-                    serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
-                    regId = regId, tmFc = base.toMidFcstTmFc()
-                )
-                check(response.isNotEmpty()) { "KMA mid-ta: empty response" }
-                val parsed = forecastJson.decodeFromString<KmaApiDto<MidTaDto>>(response)
-                check(parsed.response.header.resultCode == "00") {
-                    "KMA mid-ta error: ${parsed.response.header.resultMsg}"
+            val tmFc = base.toMidFcstTmFc()
+            val key = "kma:mid-ta:$regId:$tmFc"
+            cache.getOrLoad(key, KmaMidTa::class.java, MID_FCST_TTL) {
+                runWithUsage("KMA_MID_TA", apiUsagePort) {
+                    val response = kmaMidApi.getMidTa(
+                        serviceKey = apiKey, pageNo = 1, numOfRows = 10, dataType = "JSON",
+                        regId = regId, tmFc = tmFc
+                    )
+                    check(response.isNotEmpty()) { "KMA mid-ta: empty response" }
+                    val parsed = forecastJson.decodeFromString<KmaApiDto<MidTaDto>>(response)
+                    check(parsed.response.header.resultCode == "00") {
+                        "KMA mid-ta error: ${parsed.response.header.resultMsg}"
+                    }
+                    val item = parsed.response.body?.items?.item?.firstOrNull()
+                        ?: error("KMA mid-ta: no data")
+                    parseMidTa(item, base)
                 }
-                val item = parsed.response.body?.items?.item?.firstOrNull()
-                    ?: error("KMA mid-ta: no data")
-                parseMidTa(item, base)
             }
         }.onFailure { log.error("중기기온예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 
+    /**
+     * TTL은 발표 주기에 맞춘다. 키에 발표시각이 들어가 새 발표는 새 키가 되므로,
+     * TTL은 지난 발표의 키가 언제 지워지는지만 정한다.
+     */
     private companion object {
-        /** 초단기실황은 매시 발표라, 키에 발표시각이 들어가 1시간이 지나면 어차피 새 키가 된다. */
-        val CACHE_TTL: Duration = Duration.ofMinutes(60)
+        /** 초단기실황: 매시 발표 */
+        val ULTRA_SRT_NCST_TTL: Duration = Duration.ofHours(1)
+        /** 단기예보: 3시간마다 발표 */
+        val VILAGE_FCST_TTL: Duration = Duration.ofHours(3)
+        /** 중기예보(육상·기온): 하루 1회 발표 */
+        val MID_FCST_TTL: Duration = Duration.ofHours(24)
     }
 }
