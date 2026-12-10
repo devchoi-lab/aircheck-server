@@ -7,18 +7,22 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.cache.CacheManager
+import org.springframework.context.annotation.Import
 
 /**
  * GET /api/v1/weather 통합 테스트.
- * 컨테이너와 설정은 [IntegrationTestBase]를 따른다.
+ * 컨테이너와 설정은 [IntegrationTestContainers]를 가져다 쓴다.
  */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(IntegrationTestContainers::class)
 class WeatherApiIntegrationTest(
     @Autowired private val rest: TestRestTemplate,
     @Autowired private val objectMapper: ObjectMapper,
     @Autowired private val cacheManager: CacheManager
-) : IntegrationTestBase() {
+) {
 
     @BeforeEach
     fun setUp() {

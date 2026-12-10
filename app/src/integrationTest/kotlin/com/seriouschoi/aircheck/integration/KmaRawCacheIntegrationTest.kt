@@ -6,17 +6,23 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.testcontainers.DockerClientFactory
+import org.testcontainers.containers.GenericContainer
 
 /**
  * 기상청 원본 Redis 캐시 통합 테스트. (#180)
- * 컨테이너와 설정은 [IntegrationTestBase]를 따른다.
+ * 컨테이너와 설정은 [IntegrationTestContainers]를 가져다 쓴다.
  */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(IntegrationTestContainers::class)
 class KmaRawCacheIntegrationTest(
     @Autowired private val kmaRawWeatherPort: KmaRawWeatherPort,
-    @Autowired private val redisTemplate: StringRedisTemplate
-) : IntegrationTestBase() {
+    @Autowired private val redisTemplate: StringRedisTemplate,
+    @Autowired private val redis: GenericContainer<*>
+) {
 
     // 서울시청. 초단기실황은 위경도(격자)만 쓴다.
     private val seoul = BjdLocation(doCode = 11, sigunguCode = 11140, lat = 37.5665, lng = 126.9780)
