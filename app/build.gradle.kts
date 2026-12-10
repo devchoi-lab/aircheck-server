@@ -55,8 +55,6 @@ dependencies {
     implementation(libs.spring.boot.starter.cache)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.jpa)
-    // Redis 연결 (#180). 캐시 모듈을 만들면 그쪽으로 옮긴다.
-    implementation(libs.spring.boot.starter.data.redis)
 
     // Kotlin
     implementation(libs.jackson.module.kotlin)
@@ -76,9 +74,13 @@ dependencies {
 
     // 통합 테스트(src/integrationTest): 진짜 MariaDB 컨테이너 + 외부 API(기상청/에어코리아) 가짜 서버
     "integrationTestImplementation"(libs.spring.boot.starter.test)
+    // 컨테이너를 빈으로 등록하고 접속 정보를 자동으로 채운다 (@ServiceConnection)
+    "integrationTestImplementation"(libs.spring.boot.testcontainers)
     "integrationTestImplementation"(libs.testcontainers.mariadb)
     "integrationTestImplementation"(libs.testcontainers.junit.jupiter)
     "integrationTestImplementation"(libs.wiremock.standalone)
+    // Redis 캐시 테스트에서 키를 지울 때 쓴다 (#180)
+    "integrationTestImplementation"(libs.spring.boot.starter.data.redis)
 }
 
 tasks.register<Test>("integrationTest") {

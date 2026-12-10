@@ -10,45 +10,19 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.cache.CacheManager
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.MariaDBContainer
+import org.springframework.context.annotation.Import
 
 /**
  * GET /api/v1/weather 통합 테스트.
- *
- * 우리 서버(필터~어댑터~캐시~DB)는 진짜로 띄우고, 바깥(기상청/에어코리아)만 가짜 서버로 대체한다.
- * DB는 운영과 같은 MariaDB 11 컨테이너다. Docker가 필요하다.
+ * 컨테이너와 설정은 [IntegrationTestContainers]를 가져다 쓴다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(IntegrationTestContainers::class)
 class WeatherApiIntegrationTest(
     @Autowired private val rest: TestRestTemplate,
     @Autowired private val objectMapper: ObjectMapper,
     @Autowired private val cacheManager: CacheManager
 ) {
-
-    companion object {
-        private val mariaDb = MariaDBContainer("mariadb:11").also { it.start() }
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun properties(registry: DynamicPropertyRegistry) {
-            // 서버 기동 시 측정소 API를 부르므로, 컨텍스트가 뜨기 전에 측정소 응답을 준비한다.
-            FakeExternalApis.stubStations()
-
-            registry.add("spring.datasource.url") { mariaDb.jdbcUrl }
-            registry.add("spring.datasource.username") { mariaDb.username }
-            registry.add("spring.datasource.password") { mariaDb.password }
-
-            registry.add("appcheck.enabled") { "false" }
-            registry.add("airkorea.api-key") { "test-key" }
-            registry.add("kma.api.key") { "test-key" }
-            registry.add("kma.api.base-url") { FakeExternalApis.kmaShortUrl }
-            registry.add("kma.api.mid-url") { FakeExternalApis.kmaMidUrl }
-            registry.add("airkorea.base-url") { FakeExternalApis.airKoreaUrl }
-            registry.add("airkorea.station-url") { FakeExternalApis.stationUrl }
-        }
-    }
 
     @BeforeEach
     fun setUp() {
