@@ -24,8 +24,8 @@ class KmaRawCacheIntegrationTest(
     @Autowired private val redis: GenericContainer<*>
 ) {
 
-    // 서울시청. 초단기실황은 위경도(격자)만 쓴다.
-    private val seoul = BjdLocation(doCode = 11, sigunguCode = 11140, lat = 37.5665, lng = 126.9780)
+    // 서울특별시 중구 (서울시청)
+    private val seoul = BjdLocation(doCode = 1100000000, sigunguCode = 1114000000, lat = 37.5665, lng = 126.9780)
 
     @BeforeEach
     fun setUp() {
@@ -41,6 +41,19 @@ class KmaRawCacheIntegrationTest(
 
         assertEquals(first, second)
         assertEquals(1, FakeExternalApis.requestCount("/kma/short/getUltraSrtNcst"))
+    }
+
+    @Test
+    fun `단기예보·중기육상·중기기온도 같은 위치를 두 번 조회하면 기상청은 한 번씩만 호출된다`() {
+        repeat(2) {
+            kmaRawWeatherPort.getVilageFcst(seoul).getOrThrow()
+            kmaRawWeatherPort.getMidLandFcst(seoul).getOrThrow()
+            kmaRawWeatherPort.getMidTa(seoul).getOrThrow()
+        }
+
+        listOf("/kma/short/getVilageFcst", "/kma/mid/getMidLandFcst", "/kma/mid/getMidTa").forEach { path ->
+            assertEquals(1, FakeExternalApis.requestCount(path), path)
+        }
     }
 
     @Test
