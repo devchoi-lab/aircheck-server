@@ -2,7 +2,6 @@ package com.seriouschoi.aircheck.util.rediscache
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.seriouschoi.aircheck.util.logging.errorWithId
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.data.redis.core.StringRedisTemplate
@@ -35,11 +34,11 @@ class RedisJsonCache(
         try {
             redis.opsForValue().get(key)?.let { objectMapper.readValue(it, type) }
         } catch (e: DataAccessException) {
-            log.errorWithId("Redis 캐시 조회 실패, 원본 API를 직접 조회한다 (key=$key)", e)
+            log.error("Redis 캐시 조회 실패, 원본 API를 직접 조회한다 (key=$key)", e)
             null
         } catch (e: JsonProcessingException) {
             // 모델이 바뀌어 예전 JSON을 읽지 못하는 경우. 새로 받아 덮어쓴다.
-            log.errorWithId("Redis 캐시 값 변환 실패, 원본 API를 직접 조회한다 (key=$key)", e)
+            log.error("Redis 캐시 값 변환 실패, 원본 API를 직접 조회한다 (key=$key)", e)
             null
         }
 
@@ -47,9 +46,9 @@ class RedisJsonCache(
         try {
             redis.opsForValue().set(key, objectMapper.writeValueAsString(value), ttl)
         } catch (e: DataAccessException) {
-            log.errorWithId("Redis 캐시 저장 실패 (key=$key)", e)
+            log.error("Redis 캐시 저장 실패 (key=$key)", e)
         } catch (e: JsonProcessingException) {
-            log.errorWithId("Redis 캐시 값 변환 실패 (key=$key)", e)
+            log.error("Redis 캐시 값 변환 실패 (key=$key)", e)
         }
     }
 }

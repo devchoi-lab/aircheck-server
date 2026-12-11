@@ -7,7 +7,6 @@ plugins {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":util:kma-region"))
-    implementation(project(":util:logging"))
     implementation(project(":util:redis-cache"))
 
     // Spring
