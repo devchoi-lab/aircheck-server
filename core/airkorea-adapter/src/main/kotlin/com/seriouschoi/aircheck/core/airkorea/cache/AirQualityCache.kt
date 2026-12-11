@@ -5,9 +5,7 @@ import com.seriouschoi.aircheck.core.airkorea.common.kstToInstant
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaDto
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaItemDto
 import com.seriouschoi.aircheck.core.airkorea.dto.toMeasurementFlag
-import com.seriouschoi.aircheck.core.airkorea.station.StationCache
-import com.seriouschoi.aircheck.core.airkorea.station.nearestTo
-import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
+import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
@@ -22,7 +20,7 @@ import java.time.Duration
  *
  * 측정소별 에어코리아 응답을 Redis에 캐시한다. (#185)
  * 여러 위치가 같은 측정소를 쓰므로, 위치별 최종 결과보다 측정소별로 캐시하는 게 호출이 더 준다.
- * 가까운 측정소 찾기와 주변 측정소로 채우기는 매번 계산한다.
+ * 측정소 목록·가까운 측정소 찾기는 [com.seriouschoi.aircheck.core.airkorea.AirKoreaAdapter]가 맡는다.
  * 실패·빈 응답은 캐시하지 않는다.
  */
 @Component
@@ -30,7 +28,6 @@ class AirQualityCache(
     @Value("\${airkorea.api-key}") private val apiKey: String,
     private val airKoreaApi: AirKoreaApi,
     private val apiUsagePort: ApiUsagePort?,
-    private val stationCache: StationCache,
     private val cache: RedisJsonCache
 ) {
 
@@ -49,13 +46,15 @@ class AirQualityCache(
     }
 
     /**
-     * lat, lng 기준으로 가까운 측정소의 공기질을 가져온다.
-     * 가까운 측정소 정보를 가져와서, 해당 측정소의 공기질 측정 값을 리턴한다.
+     * 가까운 순으로 정렬된 측정소 목록을 받아, 첫 측정소의 공기질을 리턴한다.
+     * 첫 측정소에 PM10·PM25가 없으면 다음 측정소들에서 채운다.
+     *
+     * @param nearbyStations 가까운 순 측정소 목록. 비어 있으면 안 된다.
+     * @return 모든 측정소에 PM 데이터가 없으면 null
      */
-    fun fetch(lat: Double, lng: Double): AirQuality {
-        val nearbyStations = stationCache.load().nearestTo(lat, lng, limit = 5)
-        if (nearbyStations.isEmpty()) throw AirQualityNotFoundException(lat, lng, "주변 측정소 없음")
-        
+    fun fetch(nearbyStations: List<Pair<String, StationInfo>>): AirQuality? {
+        require(nearbyStations.isNotEmpty()) { "측정소 목록이 비어 있음" }
+
         // 메인 측정소 (가장 가까운 곳)
         val (mainStation, mainInfo) = nearbyStations.first()
         val mainData: AirKoreaItemDto? = fetchRawData(mainStation)
@@ -98,9 +97,7 @@ class AirQualityCache(
         }
         
         // 둘 다 없으면 실패
-        if (pm10 == null && pm25 == null) {
-            throw AirQualityNotFoundException(lat, lng, "주변 ${nearbyStations.size}개 측정소 모두 PM 데이터 없음")
-        }
+        if (pm10 == null && pm25 == null) return null
         
         return AirQuality(
             stationName = mainStation,

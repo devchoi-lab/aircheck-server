@@ -136,11 +136,11 @@ class AirKoreaAdapterTest {
         val stationCache = mockk<StationCache>()
         every { stationCache.load() } returns stations.toMap()
         return AirKoreaAdapter(
-            AirQualityCache(
+            stationCache = stationCache,
+            airQualityCache = AirQualityCache(
                 apiKey = "TEST",
                 airKoreaApi = airKoreaApi,
                 apiUsagePort = null,
-                stationCache = stationCache,
                 cache = noCache()
             )
         )
