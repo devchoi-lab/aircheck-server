@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":util:redis-cache"))
 
     // Spring
     implementation(libs.spring.boot.starter.web)

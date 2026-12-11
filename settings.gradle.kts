@@ -21,6 +21,7 @@ include(":feature:admin")            // 관리자 API (사용량, 버전)
 // Util modules (헥사고날 계층과 무관한 기술적 유틸리티)
 include(":util:kma-region")          // 기상청 예보구역 코드 매핑
 include(":util:logging")             // 로깅 확장 (에러 ID 부여)
+include(":util:redis-cache")         // 원본 API 응답 Redis 캐시 (조회 → 없으면 로드 → 저장)
 
 // App (composition root) — Spring Boot 진입점, 설정, 빈 조립
 include(":app")

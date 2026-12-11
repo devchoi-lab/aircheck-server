@@ -9,7 +9,6 @@ import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import com.seriouschoi.aircheck.core.kma.api.KmaApi
 import com.seriouschoi.aircheck.core.kma.api.KmaMidApi
-import com.seriouschoi.aircheck.core.kma.cache.KmaRawCache
 import com.seriouschoi.aircheck.core.kma.calc.KmaGridConverter
 import com.seriouschoi.aircheck.core.kma.calc.calculateBaseDateTime
 import com.seriouschoi.aircheck.core.kma.calc.calculateMidFcstBase
@@ -28,6 +27,7 @@ import com.seriouschoi.aircheck.core.kma.parser.parseMidTa
 import com.seriouschoi.aircheck.core.kma.parser.parseUltraSrtNcst
 import com.seriouschoi.aircheck.core.kma.parser.parseVilageFcst
 import com.seriouschoi.aircheck.util.kma.region.KmaMidRegionMapper
+import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
@@ -38,7 +38,7 @@ import java.time.Duration
  *
  * 기상청 응답을 가공 없이 돌려준다.
  * 실패는 삼키지 않고 Result.failure로 돌려준다.
- * 모든 응답을 [KmaRawCache](Redis)에 캐시한다. 키에 발표시각이 들어가 새로 발표되면 새 키가 된다. (#180)
+ * 모든 응답을 [RedisJsonCache](Redis)에 캐시한다. 키에 발표시각이 들어가 새로 발표되면 새 키가 된다. (#180)
  */
 @Component
 class KmaRawWeatherAdapter(
@@ -46,7 +46,7 @@ class KmaRawWeatherAdapter(
     private val kmaApi: KmaApi,
     private val kmaMidApi: KmaMidApi,
     private val apiUsagePort: ApiUsagePort?,
-    private val cache: KmaRawCache
+    private val cache: RedisJsonCache
 ) : KmaRawWeatherPort {
 
     private val log = LoggerFactory.getLogger(javaClass)
