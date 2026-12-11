@@ -5,6 +5,8 @@ import com.seriouschoi.aircheck.core.airkorea.common.kstToInstant
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaDto
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaItemDto
 import com.seriouschoi.aircheck.core.airkorea.dto.toMeasurementFlag
+import com.seriouschoi.aircheck.core.airkorea.station.StationCache
+import com.seriouschoi.aircheck.core.airkorea.station.nearestTo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
@@ -26,7 +28,7 @@ class AirQualityCache(
     @Value("\${airkorea.api-key}") private val apiKey: String,
     private val airKoreaApi: AirKoreaApi,
     private val apiUsagePort: ApiUsagePort?,
-    private val stationCacheService: StationCacheService
+    private val stationCache: StationCache
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -41,26 +43,12 @@ class AirQualityCache(
     }
 
     /**
-     * 가까운 측정소 N개를 거리순으로 반환
-     */
-    private fun findNearestStations(lat: Double, lng: Double, limit: Int = 5): List<Pair<String, StationInfo>> {
-        val stations = stationCacheService.loadStations()
-        
-        return stations.entries
-            .sortedBy { (_, info) ->
-                Math.sqrt(Math.pow(lat - info.lat, 2.0) + Math.pow(lng - info.lng, 2.0))
-            }
-            .take(limit)
-            .map { it.key to it.value }
-    }
-
-    /**
      * lat, lng 기준으로 가까운 측정소의 공기질을 가져온다. 성공한 결과만 캐시한다.
      * 가까운 측정소 정보를 가져와서, 해당 측정소의 공기질 측정 값을 리턴한다.
      */
     @Cacheable("airquality", key = "#lat + '_' + #lng")
     fun fetch(lat: Double, lng: Double): AirQuality {
-        val nearbyStations = findNearestStations(lat, lng, limit = 5)
+        val nearbyStations = stationCache.load().nearestTo(lat, lng, limit = 5)
         if (nearbyStations.isEmpty()) throw AirQualityNotFoundException(lat, lng, "주변 측정소 없음")
         
         // 메인 측정소 (가장 가까운 곳)

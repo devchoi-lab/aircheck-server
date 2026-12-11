@@ -15,7 +15,6 @@ import java.time.format.DateTimeFormatter
  * 기상청/에어코리아를 대신하는 가짜 HTTP 서버.
  *
  * 어댑터의 base URL 설정만 이 서버 주소로 바꾸고, 어댑터 코드는 진짜를 그대로 쓴다.
- * 서버 기동 시점에 측정소 API를 부르므로(CacheRefreshScheduler), 스프링 컨텍스트보다 먼저 떠 있어야 한다.
  */
 object FakeExternalApis {
 
@@ -28,7 +27,7 @@ object FakeExternalApis {
 
     private val kst = ZoneId.of("Asia/Seoul")
 
-    /** 측정소 목록. 서버 기동 시 한 번 호출된다. */
+    /** 측정소 목록. */
     fun stubStations() = stubJson("/airkorea/station/getMsrstnList", FakeResponses.stations())
 
     /** 모든 외부 API가 정상 응답하는 상태. */

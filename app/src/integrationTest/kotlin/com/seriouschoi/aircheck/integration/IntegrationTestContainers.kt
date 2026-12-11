@@ -30,9 +30,6 @@ class IntegrationTestContainers {
     /** 가짜 외부 API 주소처럼 실행할 때 정해지는 설정. */
     @Bean
     fun fakeExternalApiProperties() = DynamicPropertyRegistrar { registry ->
-        // 서버 기동 시 측정소 API를 부르므로, 다른 빈이 뜨기 전에 측정소 응답을 준비한다.
-        FakeExternalApis.stubStations()
-
         registry.add("appcheck.enabled") { "false" }
         registry.add("airkorea.api-key") { "test-key" }
         registry.add("kma.api.key") { "test-key" }
