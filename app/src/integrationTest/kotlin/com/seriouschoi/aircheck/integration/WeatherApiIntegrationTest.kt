@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.cache.CacheManager
 import org.springframework.context.annotation.Import
+import org.springframework.data.redis.core.StringRedisTemplate
 
 /**
  * GET /api/v1/weather 통합 테스트.
@@ -21,13 +22,15 @@ import org.springframework.context.annotation.Import
 class WeatherApiIntegrationTest(
     @Autowired private val rest: TestRestTemplate,
     @Autowired private val objectMapper: ObjectMapper,
-    @Autowired private val cacheManager: CacheManager
+    @Autowired private val cacheManager: CacheManager,
+    @Autowired private val redisTemplate: StringRedisTemplate
 ) {
 
     @BeforeEach
     fun setUp() {
         // 테스트끼리 캐시와 가짜 서버 요청 기록이 남지 않게 한다.
         cacheManager.cacheNames.forEach { cacheManager.getCache(it)?.clear() }
+        redisTemplate.keys("*").takeIf { it.isNotEmpty() }?.let { redisTemplate.delete(it) }
         FakeExternalApis.reset()
         FakeExternalApis.stubAllSuccess()
     }
