@@ -1,8 +1,8 @@
 package com.seriouschoi.aircheck.core.airkorea
 
 import com.seriouschoi.aircheck.core.airkorea.api.AirKoreaApi
-import com.seriouschoi.aircheck.core.airkorea.cache.AirQualityCache
-import com.seriouschoi.aircheck.core.airkorea.station.StationCache
+import com.seriouschoi.aircheck.core.airkorea.measure.AirQualityReader
+import com.seriouschoi.aircheck.core.airkorea.station.StationReader
 import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
@@ -133,11 +133,11 @@ class AirKoreaAdapterTest {
     // ── 테스트 도구 ────────────────────────────────────────────────────────────
 
     private fun createAdapter(vararg stations: Pair<String, StationInfo>): AirKoreaAdapter {
-        val stationCache = mockk<StationCache>()
-        every { stationCache.load() } returns stations.toMap()
+        val stationReader = mockk<StationReader>()
+        every { stationReader.load() } returns stations.toMap()
         return AirKoreaAdapter(
-            stationCache = stationCache,
-            airQualityCache = AirQualityCache(
+            stationReader = stationReader,
+            airQualityReader = AirQualityReader(
                 apiKey = "TEST",
                 airKoreaApi = airKoreaApi,
                 apiUsagePort = null,

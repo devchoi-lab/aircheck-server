@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.airkorea.cache
+package com.seriouschoi.aircheck.core.airkorea.measure
 
 import com.seriouschoi.aircheck.core.airkorea.api.AirKoreaApi
 import com.seriouschoi.aircheck.core.airkorea.common.kstToInstant
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component
 import java.time.Duration
 
 /**
- * 대기질 조회와 캐시.
+ * 측정소별 대기질 조회.
  *
  * 측정소별 에어코리아 응답을 Redis에 캐시한다. (#185)
  * 여러 위치가 같은 측정소를 쓰므로, 위치별 최종 결과보다 측정소별로 캐시하는 게 호출이 더 준다.
@@ -24,7 +24,7 @@ import java.time.Duration
  * 실패·빈 응답은 캐시하지 않는다.
  */
 @Component
-class AirQualityCache(
+class AirQualityReader(
     @Value("\${airkorea.api-key}") private val apiKey: String,
     private val airKoreaApi: AirKoreaApi,
     private val apiUsagePort: ApiUsagePort?,

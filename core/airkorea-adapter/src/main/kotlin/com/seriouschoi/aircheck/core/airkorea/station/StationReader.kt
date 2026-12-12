@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  * 목록을 받지 못하거나 비어 있으면 예외를 던진다. 실패는 캐시하지 않는다.
  */
 @Component
-class StationCache(
+class StationReader(
     @Value("\${airkorea.api-key}") private val apiKey: String,
     private val stationApi: StationApi,
     private val cache: RedisJsonCache
@@ -91,7 +91,7 @@ data class StationItemsDto(val items: List<StationItemDto> = emptyList())
  * 측정소 목록 조회(getMsrstnList) 응답의 측정소 한 건.
  * 출처: 에어코리아 측정소정보 기술문서 v1.2
  *
- * ver=1.1로 호출한다 (StationCache.fetch).
+ * ver=1.1로 호출한다 (StationReader.fetch).
  * 1.1 이전 버전은 dmX와 dmY가 뒤바뀌어 제공되므로, ver을 바꾸면 좌표 해석이 달라진다.
  */
 @Serializable
