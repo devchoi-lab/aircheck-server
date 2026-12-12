@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.cache.CacheManager
 import org.springframework.context.annotation.Import
 import org.springframework.data.redis.core.StringRedisTemplate
 
@@ -18,14 +17,12 @@ import org.springframework.data.redis.core.StringRedisTemplate
 @Import(IntegrationTestContainers::class)
 class AirKoreaCacheIntegrationTest(
     @Autowired private val airQualityPort: AirQualityPort,
-    @Autowired private val redisTemplate: StringRedisTemplate,
-    @Autowired private val cacheManager: CacheManager
+    @Autowired private val redisTemplate: StringRedisTemplate
 ) {
 
     @BeforeEach
     fun setUp() {
         redisTemplate.keys("airkorea:*").takeIf { it.isNotEmpty() }?.let { redisTemplate.delete(it) }
-        cacheManager.cacheNames.forEach { cacheManager.getCache(it)?.clear() }
         FakeExternalApis.reset()
         FakeExternalApis.stubAllSuccess()
     }
@@ -36,5 +33,17 @@ class AirKoreaCacheIntegrationTest(
         airQualityPort.getAirQuality(35.0980, 129.0320).getOrThrow() // 부산
 
         assertEquals(1, FakeExternalApis.requestCount("/airkorea/station/getMsrstnList"))
+    }
+
+    @Test
+    fun `가까운 위치 둘이 같은 측정소를 쓰면 측정값은 한 번만 받는다`() {
+        airQualityPort.getAirQuality(37.5665, 126.9780).getOrThrow() // 서울시청
+        airQualityPort.getAirQuality(37.5700, 126.9800).getOrThrow() // 근처
+
+        assertEquals(1, FakeExternalApis.requestCount(MEASURE_PATH))
+    }
+
+    private companion object {
+        const val MEASURE_PATH = "/airkorea/air/getMsrstnAcctoRltmMesureDnsty"
     }
 }

@@ -1,11 +1,12 @@
 package com.seriouschoi.aircheck.core.airkorea
 
 import com.seriouschoi.aircheck.core.airkorea.api.AirKoreaApi
-import com.seriouschoi.aircheck.core.airkorea.cache.AirQualityCache
-import com.seriouschoi.aircheck.core.airkorea.station.StationCache
+import com.seriouschoi.aircheck.core.airkorea.measure.AirQualityReader
+import com.seriouschoi.aircheck.core.airkorea.station.StationReader
 import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -132,16 +133,22 @@ class AirKoreaAdapterTest {
     // ── 테스트 도구 ────────────────────────────────────────────────────────────
 
     private fun createAdapter(vararg stations: Pair<String, StationInfo>): AirKoreaAdapter {
-        val stationCache = mockk<StationCache>()
-        every { stationCache.load() } returns stations.toMap()
+        val stationReader = mockk<StationReader>()
+        every { stationReader.load() } returns stations.toMap()
         return AirKoreaAdapter(
-            AirQualityCache(
+            stationReader = stationReader,
+            airQualityReader = AirQualityReader(
                 apiKey = "TEST",
                 airKoreaApi = airKoreaApi,
                 apiUsagePort = null,
-                stationCache = stationCache
+                cache = noCache()
             )
         )
+    }
+
+    /** 캐시 없이 매번 loader를 부르는 캐시. 캐시 동작은 통합 테스트에서 본다. */
+    private fun noCache(): RedisJsonCache = mockk {
+        every { getOrLoad(any(), any<Class<Any>>(), any(), any()) } answers { lastArg<() -> Any>().invoke() }
     }
 
     /** 해당 측정소를 조회하면 PM 값만 담긴 에어코리아 응답 JSON을 돌려준다. 측정값이 없으면 "-"로 내려온다. */

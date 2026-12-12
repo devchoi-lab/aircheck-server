@@ -1,40 +1,43 @@
-package com.seriouschoi.aircheck.core.airkorea.cache
+package com.seriouschoi.aircheck.core.airkorea.measure
 
 import com.seriouschoi.aircheck.core.airkorea.api.AirKoreaApi
 import com.seriouschoi.aircheck.core.airkorea.common.kstToInstant
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaDto
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaItemDto
 import com.seriouschoi.aircheck.core.airkorea.dto.toMeasurementFlag
-import com.seriouschoi.aircheck.core.airkorea.station.StationCache
-import com.seriouschoi.aircheck.core.airkorea.station.nearestTo
-import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
+import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
+import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Component
+import java.time.Duration
 
 /**
- * 대기질 조회와 캐시.
+ * 측정소별 대기질 조회.
  *
- * 캐시는 프록시로 동작하므로 어댑터 안에서 자기 자신을 부르면 적용되지 않는다. 그래서 KMA 캐시 빈과 같이 별도 빈으로 둔다.
- * 실패하면 예외를 던진다. Spring Cache는 예외가 나면 캐시하지 않으므로, 실패 결과가 캐시에 남지 않는다. (#41)
- * 키는 법정동 대표 좌표다. 법정동 수만큼만 생기므로 키가 무한히 늘지 않는다.
+ * 측정소별 에어코리아 응답을 Redis에 캐시한다. (#185)
+ * 여러 위치가 같은 측정소를 쓰므로, 위치별 최종 결과보다 측정소별로 캐시하는 게 호출이 더 준다.
+ * 측정소 목록·가까운 측정소 찾기는 [com.seriouschoi.aircheck.core.airkorea.AirKoreaAdapter]가 맡는다.
+ * 실패·빈 응답은 캐시하지 않는다.
  */
 @Component
-class AirQualityCache(
+class AirQualityReader(
     @Value("\${airkorea.api-key}") private val apiKey: String,
     private val airKoreaApi: AirKoreaApi,
     private val apiUsagePort: ApiUsagePort?,
-    private val stationCache: StationCache
+    private val cache: RedisJsonCache
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    companion object {
-        private const val API_TYPE = "AIR_KOREA"
+    private companion object {
+        const val API_TYPE = "AIR_KOREA"
+
+        /** 측정값은 매시간 갱신되는데 발표 시각을 미리 알 수 없어 키에 못 넣는다. TTL을 짧게 둬 오래된 값이 남는 시간을 줄인다. */
+        val MEASURE_TTL: Duration = Duration.ofMinutes(30)
     }
 
     private val json = Json {
@@ -43,14 +46,15 @@ class AirQualityCache(
     }
 
     /**
-     * lat, lng 기준으로 가까운 측정소의 공기질을 가져온다. 성공한 결과만 캐시한다.
-     * 가까운 측정소 정보를 가져와서, 해당 측정소의 공기질 측정 값을 리턴한다.
+     * 가까운 순으로 정렬된 측정소 목록을 받아, 첫 측정소의 공기질을 리턴한다.
+     * 첫 측정소에 PM10·PM25가 없으면 다음 측정소들에서 채운다.
+     *
+     * @param nearbyStations 가까운 순 측정소 목록. 비어 있으면 안 된다.
+     * @return 모든 측정소에 PM 데이터가 없으면 null
      */
-    @Cacheable("airquality", key = "#lat + '_' + #lng")
-    fun fetch(lat: Double, lng: Double): AirQuality {
-        val nearbyStations = stationCache.load().nearestTo(lat, lng, limit = 5)
-        if (nearbyStations.isEmpty()) throw AirQualityNotFoundException(lat, lng, "주변 측정소 없음")
-        
+    fun fetch(nearbyStations: List<Pair<String, StationInfo>>): AirQuality? {
+        require(nearbyStations.isNotEmpty()) { "측정소 목록이 비어 있음" }
+
         // 메인 측정소 (가장 가까운 곳)
         val (mainStation, mainInfo) = nearbyStations.first()
         val mainData: AirKoreaItemDto? = fetchRawData(mainStation)
@@ -93,9 +97,7 @@ class AirQualityCache(
         }
         
         // 둘 다 없으면 실패
-        if (pm10 == null && pm25 == null) {
-            throw AirQualityNotFoundException(lat, lng, "주변 ${nearbyStations.size}개 측정소 모두 PM 데이터 없음")
-        }
+        if (pm10 == null && pm25 == null) return null
         
         return AirQuality(
             stationName = mainStation,
@@ -130,12 +132,24 @@ class AirQualityCache(
     }
 
     /**
-     * 측정소에서 원시 데이터 조회 (AirKoreaItemDto 반환)
+     * 측정소의 원시 데이터. 캐시에 없으면 에어코리아를 호출한다.
+     * 조회 실패나 빈 응답은 null이다. 이 측정소는 건너뛰고 주변 측정소로 채운다.
      */
-    private fun fetchRawData(stationName: String): AirKoreaItemDto? {
+    private fun fetchRawData(stationName: String): AirKoreaItemDto? =
+        try {
+            cache.getOrLoad("airkorea:measure:$stationName", AirKoreaItemDto::class.java, MEASURE_TTL) {
+                requestRawData(stationName)
+            }
+        } catch (e: Exception) {
+            log.error("측정소 {} 조회 실패: {}", stationName, e.message)
+            null
+        }
+
+    /** 에어코리아 측정값 조회. 실패·빈 응답은 예외로 던져 캐시에 남지 않게 한다. */
+    private fun requestRawData(stationName: String): AirKoreaItemDto {
         val startTime = System.currentTimeMillis()
 
-        return try {
+        val parsed = try {
             val response = airKoreaApi.getMeasurementData(
                 stationName = stationName,
                 serviceKey = apiKey,
@@ -145,14 +159,13 @@ class AirQualityCache(
                 returnType = "json",
                 ver = "1.5"
             )
-
-            val parsed = json.decodeFromString<AirKoreaDto>(response)
-            apiUsagePort?.recordSuccess(API_TYPE, System.currentTimeMillis() - startTime)
-            parsed.response?.body?.items?.firstOrNull()
+            json.decodeFromString<AirKoreaDto>(response)
         } catch (e: Exception) {
-            log.error("측정소 {} 조회 실패: {}", stationName, e.message)
             apiUsagePort?.recordFailure(API_TYPE, e.message)
-            null
+            throw e
         }
+
+        apiUsagePort?.recordSuccess(API_TYPE, System.currentTimeMillis() - startTime)
+        return checkNotNull(parsed.response?.body?.items?.firstOrNull()) { "측정값 없음" }
     }
 }
