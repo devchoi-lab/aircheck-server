@@ -31,8 +31,7 @@ enum class MeasurementFlag(val apiValue: String) {
  * 대기질 응답 (앱으로 전달)
  *
  * 밀도 값과 가스 농도를 반환합니다.
- * GradeAirKorea: 에어코리아 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨).
- * WHO 기준 등급은 앱에서 자체 계산합니다.
+ * Grade: 에어코리아 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨).
  *
  * PM10/PM25 값이 메인 측정소에 없으면 주변 측정소에서 가져오며,
  * 이 경우 pm10Station/pm25Station에 해당 측정소 정보가 표시됩니다.
@@ -56,7 +55,7 @@ data class AirQuality(
     val pm10Station: String,
 
     @Schema(description = "PM10 에어코리아 1시간 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "2")
-    val pm10GradeAirKorea: Int? = null,
+    val pm10Grade: Int? = null,
 
     @Schema(description = "PM10 측정기기 상태 플래그")
     val pm10Flag: MeasurementFlag = MeasurementFlag.NORMAL,
@@ -68,7 +67,7 @@ data class AirQuality(
     val pm25Station: String,
 
     @Schema(description = "PM2.5 에어코리아 1시간 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "2")
-    val pm25GradeAirKorea: Int? = null,
+    val pm25Grade: Int? = null,
 
     @Schema(description = "PM2.5 측정기기 상태 플래그")
     val pm25Flag: MeasurementFlag = MeasurementFlag.NORMAL,
@@ -85,7 +84,7 @@ data class AirQuality(
     val so2: Double? = null,
 
     @Schema(description = "SO2 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
-    val so2GradeAirKorea: Int? = null,
+    val so2Grade: Int? = null,
 
     @Schema(description = "SO2 측정기기 상태 플래그")
     val so2Flag: MeasurementFlag = MeasurementFlag.NORMAL,
@@ -94,7 +93,7 @@ data class AirQuality(
     val co: Double? = null,
 
     @Schema(description = "CO 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
-    val coGradeAirKorea: Int? = null,
+    val coGrade: Int? = null,
 
     @Schema(description = "CO 측정기기 상태 플래그")
     val coFlag: MeasurementFlag = MeasurementFlag.NORMAL,
@@ -103,7 +102,7 @@ data class AirQuality(
     val o3: Double? = null,
 
     @Schema(description = "O3 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
-    val o3GradeAirKorea: Int? = null,
+    val o3Grade: Int? = null,
 
     @Schema(description = "O3 측정기기 상태 플래그")
     val o3Flag: MeasurementFlag = MeasurementFlag.NORMAL,
@@ -112,7 +111,7 @@ data class AirQuality(
     val no2: Double? = null,
 
     @Schema(description = "NO2 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
-    val no2GradeAirKorea: Int? = null,
+    val no2Grade: Int? = null,
 
     @Schema(description = "NO2 측정기기 상태 플래그")
     val no2Flag: MeasurementFlag = MeasurementFlag.NORMAL

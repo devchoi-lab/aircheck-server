@@ -106,27 +106,27 @@ class AirQualityReader(
             // 미세먼지 (값 없으면 주변 측정소에서 채움)
             pm10 = pm10,
             pm10Station = pm10Station,
-            pm10GradeAirKorea = mainData?.pm10Grade1h?.toIntOrNull(),
+            pm10Grade = mainData?.pm10Grade1h?.toIntOrNull(),
             pm10Flag = mainData?.pm10Flag.toMeasurementFlag(),
             pm25 = pm25,
             pm25Station = pm25Station,
-            pm25GradeAirKorea = mainData?.pm25Grade1h?.toIntOrNull(),
+            pm25Grade = mainData?.pm25Grade1h?.toIntOrNull(),
             pm25Flag = mainData?.pm25Flag.toMeasurementFlag(),
             // 통합지수 (메인 측정소)
             khaiValue = mainData?.khaiValue?.toIntOrNull(),
             khaiGrade = mainData?.khaiGrade?.toIntOrNull(),
             // 가스류 (메인 측정소)
             so2 = mainData?.so2Value?.toDoubleOrNull(),
-            so2GradeAirKorea = mainData?.so2Grade?.toIntOrNull(),
+            so2Grade = mainData?.so2Grade?.toIntOrNull(),
             so2Flag = mainData?.so2Flag.toMeasurementFlag(),
             co = mainData?.coValue?.toDoubleOrNull(),
-            coGradeAirKorea = mainData?.coGrade?.toIntOrNull(),
+            coGrade = mainData?.coGrade?.toIntOrNull(),
             coFlag = mainData?.coFlag.toMeasurementFlag(),
             o3 = mainData?.o3Value?.toDoubleOrNull(),
-            o3GradeAirKorea = mainData?.o3Grade?.toIntOrNull(),
+            o3Grade = mainData?.o3Grade?.toIntOrNull(),
             o3Flag = mainData?.o3Flag.toMeasurementFlag(),
             no2 = mainData?.no2Value?.toDoubleOrNull(),
-            no2GradeAirKorea = mainData?.no2Grade?.toIntOrNull(),
+            no2Grade = mainData?.no2Grade?.toIntOrNull(),
             no2Flag = mainData?.no2Flag.toMeasurementFlag()
         )
     }
