@@ -8,6 +8,4 @@ package com.seriouschoi.aircheck.core.domain.port
 interface ServiceConfigUseCase {
     fun isAppCheckEnabled(): Boolean
     fun setAppCheckEnabled(enabled: Boolean)
-    fun isKmaParallelEnabled(): Boolean
-    fun setKmaParallelEnabled(enabled: Boolean)
 }

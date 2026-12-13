@@ -29,6 +29,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class GetWeatherSummaryUseCaseTest {
 
@@ -173,6 +175,42 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     /** 기본값은 모두 정상인 상태이고, 각 테스트는 확인하려는 조건만 바꿔서 넘긴다. */
+    @Test
+    fun `외부 조회 6개는 동시에 진행된다`() {
+        // 여섯 조회가 모두 시작돼야 열리는 문. 순서대로 부르면 첫 조회가 문 앞에서 끝내 못 지나간다.
+        val gate = CountDownLatch(6)
+        fun <T> whenAllStarted(value: T): T {
+            gate.countDown()
+            check(gate.await(5, TimeUnit.SECONDS)) { "외부 조회가 동시에 진행되지 않았습니다." }
+            return value
+        }
+        val kmaPort = mockk<KmaRawWeatherPort>()
+        every { kmaPort.getUltraSrtNcst(any()) } answers {
+            whenAllStarted(Result.success(ncst(PrecipitationType.NONE)))
+        }
+        every { kmaPort.getVilageFcst(any()) } answers {
+            whenAllStarted(Result.success(KmaVilageFcst(kst(13, 5), emptyList())))
+        }
+        every { kmaPort.getVilageFcstOfDay(any(), any()) } answers {
+            whenAllStarted(Result.success(KmaVilageFcst(kst(12, 23), emptyList())))
+        }
+        every { kmaPort.getMidLandFcst(any()) } answers {
+            whenAllStarted(Result.success(KmaMidLandFcst(kst(12, 18), "11B00000", emptyList())))
+        }
+        every { kmaPort.getMidTa(any()) } answers {
+            whenAllStarted(Result.success(KmaMidTa(kst(12, 18), "11B10101", emptyList())))
+        }
+        val airPort = mockk<AirQualityPort>()
+        every { airPort.getAirQuality(any(), any()) } answers {
+            whenAllStarted(Result.success(airQuality(pm10Grade = 1)))
+        }
+
+        val result = GetWeatherSummaryUseCase(bjdPort(), kmaPort, airPort)
+            .execute(LAT, LNG, NOW).getOrThrow()
+
+        assertEquals(emptyList<DataErrorTarget>(), result.errors.map { it.target })
+    }
+
     private fun createUseCase(
         ncst: Result<KmaUltraSrtNcst> = Result.success(ncst(PrecipitationType.NONE)),
         vilage: Result<KmaVilageFcst> = Result.success(KmaVilageFcst(kst(13, 5), listOf(item(kst(13, 10))))),
@@ -182,11 +220,6 @@ class GetWeatherSummaryUseCaseTest {
         midTa: Result<KmaMidTa> = Result.success(KmaMidTa(kst(12, 18), "11B10101", emptyList())),
         air: Result<AirQuality> = Result.success(airQuality(pm10Grade = 1))
     ): GetWeatherSummaryUseCase {
-        val bjdPort = mockk<BjdPort>()
-        every { bjdPort.locate(any(), any()) } returns BjdLocation(
-            name = "역삼동", doCode = 1100000000L, sigunguCode = 1168000000L, lat = LAT, lng = LNG
-        )
-
         val kmaPort = mockk<KmaRawWeatherPort>()
         every { kmaPort.getUltraSrtNcst(any()) } returns ncst
         every { kmaPort.getVilageFcst(any()) } returns vilage
@@ -198,9 +231,15 @@ class GetWeatherSummaryUseCaseTest {
         every { airPort.getAirQuality(any(), any()) } returns air
 
         return GetWeatherSummaryUseCase(
-            bjdPort = bjdPort,
+            bjdPort = bjdPort(),
             kmaRawWeatherPort = kmaPort,
             airQualityPort = airPort
+        )
+    }
+
+    private fun bjdPort(): BjdPort = mockk<BjdPort>().also {
+        every { it.locate(any(), any()) } returns BjdLocation(
+            name = "역삼동", doCode = 1100000000L, sigunguCode = 1168000000L, lat = LAT, lng = LNG
         )
     }
 

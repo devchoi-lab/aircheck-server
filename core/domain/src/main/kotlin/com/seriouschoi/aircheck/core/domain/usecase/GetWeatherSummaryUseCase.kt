@@ -2,6 +2,7 @@ package com.seriouschoi.aircheck.core.domain.usecase
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.exception.LocationNotFoundException
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.model.air.worstGrade
 import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
 import com.seriouschoi.aircheck.core.domain.model.error.toDataError
@@ -14,6 +15,9 @@ import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import jakarta.inject.Inject
 import jakarta.inject.Named
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.time.Instant
@@ -36,6 +40,8 @@ class GetWeatherSummaryUseCase @Inject constructor(
 
     /**
      * 법정동을 찾지 못하면 어떤 API도 호출하지 않고 [LocationNotFoundException]으로 실패한다.
+     * 법정동을 찾은 뒤 외부 조회 6개는 서로 기다리지 않아 병렬로 부른다 (#196).
+     * 캐시가 비었을 때 시간이 합산되지 않고 가장 느린 조회만큼 걸린다.
      * 법정동을 찾은 뒤에는 항목별 실패를 [com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary.errors]에 담고 나머지 항목은 채운다.
      *
      * @param now 기준 시각. 테스트에서 고정하려고 받는다.
@@ -44,13 +50,22 @@ class GetWeatherSummaryUseCase @Inject constructor(
         val location = bjdPort.locate(lat, lng)
             ?: return Result.failure(LocationNotFoundException(lat, lng))
 
-        val ncst = kmaRawWeatherPort.getUltraSrtNcst(location)
-        val vilage = kmaRawWeatherPort.getVilageFcst(location)
         val today = now.atZone(KST).toLocalDate()
-        val vilageOfDay = kmaRawWeatherPort.getVilageFcstOfDay(location, today)
-        val midLand = kmaRawWeatherPort.getMidLandFcst(location)
-        val midTa = kmaRawWeatherPort.getMidTa(location)
-        val air = airQualityPort.getAirQuality(location.lat, location.lng)
+        // Port는 블로킹 호출이라 IO 디스패처에서 돌린다.
+        // 요청 스레드는 runBlocking으로 여섯 조회가 끝날 때까지만 기다린다.
+        val fetched = runBlocking(Dispatchers.IO) {
+            val ncst = async { kmaRawWeatherPort.getUltraSrtNcst(location) }
+            val vilage = async { kmaRawWeatherPort.getVilageFcst(location) }
+            val vilageOfDay = async { kmaRawWeatherPort.getVilageFcstOfDay(location, today) }
+            val midLand = async { kmaRawWeatherPort.getMidLandFcst(location) }
+            val midTa = async { kmaRawWeatherPort.getMidTa(location) }
+            val air = async { airQualityPort.getAirQuality(location.lat, location.lng) }
+            Fetched(
+                ncst.await(), vilage.await(), vilageOfDay.await(),
+                midLand.await(), midTa.await(), air.await()
+            )
+        }
+        val (ncst, vilage, vilageOfDay, midLand, midTa, air) = fetched
 
         val errors = listOfNotNull(
             ncst.toDataError(DataErrorTarget.ULTRA_SRT_NCST, log, "초단기실황 조회 실패 (lat=$lat, lng=$lng)"),
@@ -85,6 +100,16 @@ class GetWeatherSummaryUseCase @Inject constructor(
 }
 
 private val KST: ZoneId = ZoneId.of("Asia/Seoul")
+
+/** 병렬로 받은 외부 조회 결과. 각각 실패해도 나머지는 채운다. */
+private data class Fetched(
+    val ncst: Result<KmaUltraSrtNcst>,
+    val vilage: Result<KmaVilageFcst>,
+    val vilageOfDay: Result<KmaVilageFcst>,
+    val midLand: Result<KmaMidLandFcst>,
+    val midTa: Result<KmaMidTa>,
+    val air: Result<AirQuality>
+)
 
 /** 시간별 예보 개수 (현재 시각 포함) */
 private const val HOURLY_COUNT = 48L

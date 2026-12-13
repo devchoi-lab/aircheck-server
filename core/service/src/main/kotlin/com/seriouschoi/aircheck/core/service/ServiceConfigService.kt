@@ -10,7 +10,6 @@ class ServiceConfigService(
 ) : ServiceConfigUseCase {
     companion object {
         const val KEY_APPCHECK_ENABLED = "appcheck_enabled"
-        const val KEY_KMA_PARALLEL_ENABLED = "kma_parallel_enabled"
     }
 
     private fun get(key: String): String? {
@@ -31,13 +30,5 @@ class ServiceConfigService(
 
     override fun setAppCheckEnabled(enabled: Boolean) {
         set(KEY_APPCHECK_ENABLED, enabled.toString())
-    }
-
-    override fun isKmaParallelEnabled(): Boolean {
-        return getBoolean(KEY_KMA_PARALLEL_ENABLED, default = true)
-    }
-
-    override fun setKmaParallelEnabled(enabled: Boolean) {
-        set(KEY_KMA_PARALLEL_ENABLED, enabled.toString())
     }
 }
