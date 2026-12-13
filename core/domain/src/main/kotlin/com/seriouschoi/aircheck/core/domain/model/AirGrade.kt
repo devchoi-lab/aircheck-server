@@ -1,7 +1,5 @@
 package com.seriouschoi.aircheck.core.domain.model
 
-import io.swagger.v3.oas.annotations.media.Schema
-
 /**
  * 대기오염 물질. 선언 순서가 유독성 순서다 (앞이 더 유독). (#184)
  *
@@ -23,9 +21,7 @@ enum class AirPollutant {
  * @param grade 에어코리아 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨)
  */
 data class WorstAirGrade(
-    @Schema(description = "에어코리아 1시간 등급. 1 좋음, 2 보통, 3 나쁨, 4 매우나쁨", example = "2")
     val grade: Int,
-    @Schema(description = "등급을 정한 물질. 등급이 같으면 더 유독한 물질")
     val pollutant: AirPollutant
 )
 
