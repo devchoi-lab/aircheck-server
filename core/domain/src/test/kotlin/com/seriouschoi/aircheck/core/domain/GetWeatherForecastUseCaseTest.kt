@@ -44,6 +44,7 @@ class GetWeatherForecastUseCaseTest {
         val kmaWeatherPort = mockk<KmaWeatherPort>()
         val shortForecast = mockk<ShortForecast>()
         every { bjdPort.locate(any(), any()) } returns BjdLocation(
+            name = "테스트동",
             doCode = 1100000000L,
             sigunguCode = 1168000000L,
             lat = 37.0,

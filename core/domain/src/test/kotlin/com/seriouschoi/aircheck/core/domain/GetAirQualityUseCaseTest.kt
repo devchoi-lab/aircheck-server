@@ -45,6 +45,7 @@ class GetAirQualityUseCaseTest {
         val airQualityPort = mockk<AirQualityPort>()
         val airQuality = mockk<AirQuality>()
         every { bjdPort.locate(any(), any()) } returns BjdLocation(
+            name = "테스트동",
             doCode = 1100000000L,
             sigunguCode = 1168000000L,
             lat = 37.0,

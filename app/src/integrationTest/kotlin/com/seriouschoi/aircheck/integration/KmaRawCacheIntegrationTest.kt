@@ -25,7 +25,7 @@ class KmaRawCacheIntegrationTest(
 ) {
 
     // 서울특별시 중구 (서울시청)
-    private val seoul = BjdLocation(doCode = 1100000000, sigunguCode = 1114000000, lat = 37.5665, lng = 126.9780)
+    private val seoul = BjdLocation(name = "테스트동", doCode = 1100000000, sigunguCode = 1114000000, lat = 37.5665, lng = 126.9780)
 
     @BeforeEach
     fun setUp() {

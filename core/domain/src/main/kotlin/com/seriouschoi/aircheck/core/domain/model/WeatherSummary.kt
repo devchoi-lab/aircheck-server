@@ -1,0 +1,62 @@
+package com.seriouschoi.aircheck.core.domain.model
+
+import java.time.Instant
+import java.time.LocalDate
+
+/**
+ * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
+ * 기존 API의 CurrentWeather·HourlyForecast 등과 겹치지 않게 하위 타입은 중첩한다.
+ *
+ * 항목마다 원본 API가 달라서 일부가 실패해도 나머지는 채운다. 실패한 항목은 비우고 [errors]에 이유를 담는다.
+ *
+ * @param locationName 법정동명
+ * @param current 현재 날씨. 초단기실황이 실패하면 null
+ * @param airQuality 가장 나쁜 대기질 등급. 대기질 조회가 실패했거나 등급이 하나도 없으면 null
+ * @param hourly 현재 시각부터 최대 48시간. 단기예보가 실패하면 비어 있다
+ * @param daily 오늘부터 날짜 오름차순. 단기·중기를 합친다
+ */
+data class WeatherSummary(
+    val locationName: String,
+    val current: Current?,
+    val airQuality: WorstAirGrade?,
+    val hourly: List<Hourly>,
+    val daily: List<Daily>,
+    val errors: List<DataError>
+) {
+    /**
+     * 현재 날씨.
+     *
+     * @param observedAt 초단기실황 발표 시각 (UTC)
+     * @param condition 강수형태는 실황, 하늘상태는 현재와 가장 가까운 단기예보 시각 기준. 알 수 없으면 null
+     */
+    data class Current(
+        val observedAt: Instant,
+        val condition: WeatherCondition?,
+        val temperature: Double?,
+        val feelsLike: Double?
+    )
+
+    /** 한 시간의 예보. 기상청 예보에 없는 시각은 직전 시각의 예보로 채운다. */
+    data class Hourly(
+        /** 예보 시각 (UTC, 정시) */
+        val time: Instant,
+        val condition: WeatherCondition?,
+        val temperature: Double?,
+        val feelsLike: Double?
+    )
+
+    /**
+     * 하루의 예보.
+     *
+     * @param condition 그날 날씨 중 사용자에게 영향이 가장 큰 날씨상태
+     * @param precipitationProbability 그날 강수확률 중 가장 높은 값 (%)
+     */
+    data class Daily(
+        /** 날짜 (KST) */
+        val date: LocalDate,
+        val condition: WeatherCondition?,
+        val precipitationProbability: Int?,
+        val minTemperature: Double?,
+        val maxTemperature: Double?
+    )
+}

@@ -9,6 +9,7 @@ import jakarta.inject.Named
 
 /** DI 컨테이너 등록용 (@Component 역할, jakarta.inject 표준) */
 @Named
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 class GetWeatherForecastUseCase @Inject constructor(
     private val bjdPort: BjdPort,
     private val kmaWeatherPort: KmaWeatherPort

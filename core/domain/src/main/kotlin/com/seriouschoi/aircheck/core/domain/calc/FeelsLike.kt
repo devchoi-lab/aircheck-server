@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.kma.calc
+package com.seriouschoi.aircheck.core.domain.calc
 
 /**
  * 체감온도. 기상청 기상자료개방포털의 산출식을 따른다.
@@ -14,7 +14,7 @@ package com.seriouschoi.aircheck.core.kma.calc
  * @param month 체감온도를 구할 시각의 월(1~12, KST)
  * @param windSpeedMs 풍속 (m/s). 공식에서는 km/h로 바꿔서 쓴다.
  */
-internal fun calculateFeelsLike(month: Int, temp: Double?, windSpeedMs: Double?, humidity: Int?): Double? {
+fun calculateFeelsLike(month: Int, temp: Double?, windSpeedMs: Double?, humidity: Int?): Double? {
     if (temp == null) return null
     return if (month in 5..9) summerFeelsLike(temp, humidity) else winterFeelsLike(temp, windSpeedMs)
 }

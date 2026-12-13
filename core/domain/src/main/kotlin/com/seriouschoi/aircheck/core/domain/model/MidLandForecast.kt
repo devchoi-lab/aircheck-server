@@ -7,6 +7,7 @@ import java.time.LocalDate
  *
  * doCode → landRegId 매핑 후 조회. KmaWeather에 포함되어 반환.
  */
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class MidLandForecast(
     val days: List<MidLandForecastDay>
 )
@@ -35,6 +36,7 @@ data class MidLandForecastDay(
  * @param type 문구에 해당하는 타입. 기상청 문서에 없는 문구이면 [MidLandWeatherType.UNKNOWN]
  * @param text 기상청이 내려준 원문. 타입이 정해져도 항상 원문 그대로 담는다
  */
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class MidLandWeather(
     val type: MidLandWeatherType,
     val text: String
@@ -60,7 +62,9 @@ enum class MidLandWeatherType(val kmaText: String?) {
     UNKNOWN(null);
 
     companion object {
-        /** 문구가 일치하는 타입. 일치하는 것이 없으면 [UNKNOWN]. */
-        fun fromKmaText(text: String): MidLandWeatherType = entries.firstOrNull { it.kmaText == text } ?: UNKNOWN
+        /** 문구가 일치하는 타입. 앞뒤 공백은 무시한다. 일치하는 것이 없으면 [UNKNOWN]. */
+        fun fromKmaText(text: String): MidLandWeatherType = text.trim().let { t ->
+            entries.firstOrNull { it.kmaText == t }
+        } ?: UNKNOWN
     }
 }

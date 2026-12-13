@@ -14,7 +14,10 @@ data class DataError(
 
 /** 에러가 난 항목. */
 enum class DataErrorTarget {
-    SHORT_FORECAST,     // 초단기실황 + 단기예보
+    @Deprecated("기존 날씨 API 전용. 새 코드는 ULTRA_SRT_NCST·VILAGE_FCST를 쓴다. (#184)")
+    SHORT_FORECAST,     // 초단기실황 + 단기예보 (기존 API)
+    ULTRA_SRT_NCST,     // 초단기실황
+    VILAGE_FCST,        // 단기예보
     MID_LAND_FORECAST,  // 중기육상예보
     MID_TA_FORECAST,    // 중기기온예보
     AIR_QUALITY         // 대기질

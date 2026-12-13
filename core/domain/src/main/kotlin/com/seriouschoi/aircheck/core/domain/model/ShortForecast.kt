@@ -10,6 +10,7 @@ import java.time.LocalDate
  * 기상청 응답에 해당 항목이 없거나 읽을 수 없으면 기본값으로 채우지 않고 null.
  */
 @Schema(description = "현재 날씨")
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class CurrentWeather(
     @Schema(description = "기온 (℃). 값이 없으면 null", example = "20.7", nullable = true)
     val temperature: Double?,
@@ -34,6 +35,7 @@ data class CurrentWeather(
     val precipitationType: PrecipitationType?
 )
 
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class HourlyForecast(
     val time: Instant,
     @Schema(description = "기온 (℃). 값이 없으면 null", nullable = true)
@@ -60,6 +62,7 @@ data class HourlyForecast(
  * 일별 예보 (단기예보). 단기예보가 주는 날짜를 모두 담아서 중기예보와 날짜가 겹칠 수 있다.
  * 같은 날짜에 어느 쪽을 쓸지는 받는 쪽이 정한다.
  */
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class DailyForecast(
     @Schema(description = "예보 날짜 (KST 기준, YYYY-MM-DD). 최저/최고기온과 오전/오후 구분도 KST 하루 기준", example = "2026-03-20")
     val date: LocalDate,
@@ -109,6 +112,7 @@ data class DailyForecast(
 /**
  * 초단기실황 + 단기예보 (현재날씨·시간별·일별)
  */
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class ShortForecast(
     val current: CurrentWeather,
     val hourlyForecast: List<HourlyForecast>,
