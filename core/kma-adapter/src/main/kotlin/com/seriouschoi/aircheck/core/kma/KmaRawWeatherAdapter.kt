@@ -27,7 +27,7 @@ import com.seriouschoi.aircheck.core.kma.parser.parseMidTa
 import com.seriouschoi.aircheck.core.kma.parser.parseUltraSrtNcst
 import com.seriouschoi.aircheck.core.kma.parser.parseVilageFcst
 import com.seriouschoi.aircheck.util.kma.region.KmaMidRegionMapper
-import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
+import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component

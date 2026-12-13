@@ -1,7 +1,7 @@
 package com.seriouschoi.aircheck.core.airkorea.station
 
 import com.seriouschoi.aircheck.core.airkorea.api.StationApi
-import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
+import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

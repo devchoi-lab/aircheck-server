@@ -8,7 +8,7 @@ import com.seriouschoi.aircheck.core.airkorea.dto.toAirMeasurementStatus
 import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
-import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
+import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value

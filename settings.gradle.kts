@@ -16,10 +16,12 @@ include(":feature:weather")          // 날씨/대기질
 include(":feature:app-version")      // 앱 버전 확인
 include(":feature:admin")            // 관리자 API (사용량, 버전)
 
-// Util modules (헥사고날 계층과 무관한 기술적 유틸리티)
+// Util modules (프레임워크 없는 순수 유틸리티. domain도 의존할 수 있다)
 include(":util:kma-region")          // 기상청 예보구역 코드 매핑
 include(":util:logging")             // 로깅 확장 (에러 ID 부여)
-include(":util:redis-cache")         // 원본 API 응답 Redis 캐시 (조회 → 없으면 로드 → 저장)
+
+// Infra modules (Spring 등 프레임워크에 기대는 어댑터 공용 부품. domain은 의존하지 않는다)
+include(":infra:redis-cache")        // 원본 API 응답 Redis 캐시 (조회 → 없으면 로드 → 저장)
 
 // App (composition root) — Spring Boot 진입점, 설정, 빈 조립
 include(":app")
