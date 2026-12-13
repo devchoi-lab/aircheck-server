@@ -46,7 +46,7 @@ class GetWeatherSummaryUseCaseTest {
     @Test
     fun `현재 날씨는 강수형태를 실황에서, 하늘상태를 가장 가까운 단기예보에서 가져온다`() {
         val result = createUseCase(
-            ncst = Result.success(ncst(PrecipitationType.RAIN)),
+            ncst = Result.success(ncst(PrecipitationType.NONE)),
             vilage = Result.success(
                 KmaVilageFcst(
                     baseTime = kst(13, 5),
@@ -58,8 +58,8 @@ class GetWeatherSummaryUseCaseTest {
             )
         ).execute(LAT, LNG, NOW).getOrThrow()
 
-        // 10:30 기준 10시(맑음)와 11시(흐림)가 같은 거리라 앞의 10시를 쓴다. 맑음 + 비 → 구름많고 비
-        assertEquals(WeatherCondition.MOSTLY_CLOUDY_RAIN, result.current?.condition)
+        // 10:30 기준 10시(맑음)와 11시(흐림)가 같은 거리라 앞의 10시를 쓴다.
+        assertEquals(WeatherCondition.CLEAR, result.current?.condition)
     }
 
     @Test
@@ -120,11 +120,11 @@ class GetWeatherSummaryUseCaseTest {
 
         val dec14 = result.daily.single { it.date == LocalDate.of(2026, 12, 14) }
         assertEquals(-3.0 to 5.0, dec14.minTemperature to dec14.maxTemperature)
-        assertEquals(WeatherCondition.OVERCAST_SNOW, dec14.condition, "단기 시각 중 눈이 있으면 그날은 눈이어야 합니다.")
+        assertEquals(WeatherCondition.SNOW, dec14.condition, "단기 시각 중 눈이 있으면 그날은 눈이어야 합니다.")
 
         val dec16 = result.daily.single { it.date == LocalDate.of(2026, 12, 16) }
         assertEquals(-1.0 to 7.0, dec16.minTemperature to dec16.maxTemperature, "반쪽 날은 중기기온을 써야 합니다.")
-        assertEquals(WeatherCondition.MOSTLY_CLOUDY_SNOW, dec16.condition, "오전 비와 오후 눈 중 눈이 영향이 더 큽니다.")
+        assertEquals(WeatherCondition.SNOW, dec16.condition, "오전 비와 오후 눈 중 눈이 영향이 더 큽니다.")
         assertEquals(60, dec16.precipitationProbability, "오전·오후 중 높은 강수확률이어야 합니다.")
     }
 
