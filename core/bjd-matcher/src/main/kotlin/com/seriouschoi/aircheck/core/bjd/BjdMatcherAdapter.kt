@@ -20,6 +20,7 @@ class BjdMatcherAdapter : BjdPort {
         val bjd = BjdMatcher.match(lat, lng, MAX_DISTANCE_KM) ?: return null
         val latLng = bjd.latLng ?: return null
         return BjdLocation(
+            name = (bjd.dongGroup ?: bjd.guGroup ?: bjd.doGroup).name,
             doCode = bjd.doGroup.code,
             sigunguCode = bjd.guGroup?.code ?: bjd.doGroup.code,
             lat = latLng.first,

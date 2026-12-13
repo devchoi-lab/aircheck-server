@@ -51,6 +51,7 @@ class GetCombinedWeatherUseCaseTest {
         val airQualityPort = mockk<AirQualityPort>()
         // 입력 좌표(LAT, LNG)와 다른 대표 좌표를 준다.
         every { bjdPort.locate(any(), any()) } returns BjdLocation(
+            name = "테스트동",
             doCode = 1100000000L,
             sigunguCode = 1168000000L,
             lat = BJD_LAT,
@@ -91,7 +92,7 @@ class GetCombinedWeatherUseCaseTest {
             val result = useCase.execute(LAT, LNG).getOrThrow()
 
             assertEquals(listOf(failed), result.errorTargets(), "$failed 하나만 실패했는데 오류 목록이 다릅니다.")
-            DataErrorTarget.entries.forEach { target ->
+            failures.keys.forEach { target ->
                 val value = result.valueOf(target)
                 if (target == failed) assertNull(value, "$failed 는 실패했으니 값이 비어 있어야 합니다.")
                 else assertNotNull(value, "$failed 만 실패했는데 $target 값이 비었습니다.")
@@ -111,7 +112,7 @@ class GetCombinedWeatherUseCaseTest {
         val result = useCase.execute(LAT, LNG)
 
         assertTrue(result.isSuccess, "모든 항목이 실패해도 성공으로 리턴해야 하는데, ${result}를 리턴했습니다.")
-        assertEquals(DataErrorTarget.entries.toSet(), result.getOrThrow().errorTargets().toSet())
+        assertEquals(TARGETS, result.getOrThrow().errorTargets().toSet())
     }
 
     /**
@@ -128,6 +129,7 @@ class GetCombinedWeatherUseCaseTest {
         val airQualityPort = mockk<AirQualityPort>()
 
         every { bjdPort.locate(any(), any()) } returns BjdLocation(
+            name = "테스트동",
             doCode = 1100000000L,
             sigunguCode = 1168000000L,
             lat = LAT,
@@ -153,9 +155,18 @@ class GetCombinedWeatherUseCaseTest {
         DataErrorTarget.MID_LAND_FORECAST -> kmaWeather.midLandForecast
         DataErrorTarget.MID_TA_FORECAST -> kmaWeather.midTaForecast
         DataErrorTarget.AIR_QUALITY -> airQuality
+        else -> error("이 UseCase의 항목이 아님: $target")
     }
 
     private companion object {
+        /** 이 UseCase가 담는 오류 대상. [DataErrorTarget]에는 다른 UseCase용 값도 있다. */
+        val TARGETS = setOf(
+            DataErrorTarget.SHORT_FORECAST,
+            DataErrorTarget.MID_LAND_FORECAST,
+            DataErrorTarget.MID_TA_FORECAST,
+            DataErrorTarget.AIR_QUALITY
+        )
+
         const val LAT = 37.5
         const val LNG = 127.0
 

@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.kma.calc
+package com.seriouschoi.aircheck.core.domain.calc
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

@@ -7,6 +7,7 @@ import java.time.LocalDate
  *
  * lat/lng → taRegId 매핑 후 조회. KmaWeather에 포함되어 반환.
  */
+@Deprecated("기존 날씨 API 전용. 새 코드는 WeatherSummary·KmaRawWeatherPort를 쓴다. (#184)")
 data class MidTaForecast(
     val days: List<MidTaForecastDay>
 )
