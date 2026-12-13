@@ -29,15 +29,15 @@ jobs:
       packages: write
 
     steps:
-      # 1. 코드 체크아웃
+      # 코드 체크아웃
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Docker Buildx 설정
+      # Docker Buildx 설정
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # 3. ghcr.io 로그인
+      # ghcr.io 로그인
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -45,7 +45,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 4. Docker 이미지 빌드 + 푸시
+      # Docker 이미지 빌드 + 푸시
       # sha 태그: latest면 그대로, 그 외엔 {tag}-{sha} 형식
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
@@ -58,7 +58,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 5. SSH 키 설정
+      # SSH 키 설정
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
@@ -72,7 +72,7 @@ jobs:
               IdentityFile ~/.ssh/lightsail.pem
           EOF
 
-      # 6. 환경변수 파일 갱신
+      # 환경변수 파일 갱신
       - name: Update environment file
         run: |
           ssh lightsail \
@@ -94,7 +94,7 @@ jobs:
           sudo chown ec2-user:ec2-user /opt/aircheck/aircheck.env && \
           sudo chmod 600 /opt/aircheck/aircheck.env"
 
-      # 7. compose 파일 동기화
+      # compose 파일 동기화
       - name: Upload compose file
         run: |
           scp ${{ inputs.compose_file }} lightsail:/opt/aircheck/${{ inputs.compose_file }}
@@ -115,7 +115,7 @@ jobs:
           ssh lightsail "chmod 644 /opt/aircheck/certs/origin.pem && chmod 600 /opt/aircheck/certs/origin.key"
           rm -f /tmp/origin.pem /tmp/origin.key
 
-      # 8. 새 이미지로 컨테이너 교체
+      # 새 이미지로 컨테이너 교체
       - name: Deploy with Docker Compose
         run: |
           ssh lightsail \
@@ -130,7 +130,7 @@ jobs:
         run: |
           ssh lightsail "docker exec aircheck-nginx nginx -t && docker exec aircheck-nginx nginx -s reload"
 
-      # 9. 헬스 체크 — 서버 안에서 nginx(443) → app 경로로 확인 (#159)
+      # 헬스 체크 — 서버 안에서 nginx(443) → app 경로로 확인 (#159)
       # 외부에서 IP:8080으로 확인하면 8080을 열어 둬야 하고, 방화벽을 Cloudflare IP만 허용하면 외부 확인이 막힌다.
       # -k: Origin 인증서는 Cloudflare만 신뢰하므로 curl 검증은 끈다. 연결·프록시 동작만 본다.
       # 512MB 서버라 기동 시간이 들쭉날쭉해서 고정 sleep 대신 10초 간격으로 최대 5분 재시도한다.
@@ -147,7 +147,7 @@ jobs:
           echo "[${{ inputs.environment }}] Health check failed"
           exit 1
 
-      # 10. 안 쓰는 이미지 정리
+      # 안 쓰는 이미지 정리
       - name: Clean up old images
         run: |
           ssh lightsail "docker image prune -f"
