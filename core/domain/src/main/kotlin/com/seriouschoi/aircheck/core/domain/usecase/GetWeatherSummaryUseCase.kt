@@ -19,7 +19,7 @@ import java.time.temporal.ChronoUnit
 /**
  * 기상청 원본과 대기질로 날씨 요약을 만든다. (#184)
  *
- * 기존 [GetCombinedWeatherUseCase]와 달리 기상청 원본 Port([KmaRawWeatherPort])를 받아 여기서 조합한다.
+ * 기상청 원본 Port([KmaRawWeatherPort])를 받아 여기서 조합한다.
  */
 @Named
 class GetWeatherSummaryUseCase @Inject constructor(

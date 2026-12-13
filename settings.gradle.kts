@@ -9,12 +9,10 @@ include(":core:airkorea-adapter")    // 에어코리아 API (대기질)
 include(":core:kma-adapter")         // 기상청 API (초단기/단기예보)
 include(":core:persistence-adapter") // JPA + MariaDB
 include(":core:bjd-matcher")         // 좌표 → 법정동 매칭
-include(":core:fcm-adapter")         // Firebase FCM 푸시
-include(":core:firebase-adapter")    // Firebase 초기화, App Check 필터
+include(":core:firebase-adapter")    // Firebase App Check 필터
 
 // Feature modules (REST API)
 include(":feature:weather")          // 날씨/대기질
-include(":feature:push")             // 푸시 구독
 include(":feature:app-version")      // 앱 버전 확인
 include(":feature:admin")            // 관리자 API (사용량, 버전)
 

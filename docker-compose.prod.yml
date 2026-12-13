@@ -37,8 +37,6 @@ services:
       - JAVA_TOOL_OPTIONS=-Xmx256m
     # ports 없음 — nginx가 Docker 내부망으로 app:8080에 붙는다.
     volumes:
-      # Firebase 서비스 계정 키 - 호스트 파일을 그대로 바인드 마운트 (이미지에는 안 들어있음)
-      - /opt/aircheck/firebase-key.json:/opt/aircheck/firebase-key.json:ro
       # 파일 로그 — 배포 때 컨테이너를 새로 만들어도 남도록 named volume에 둔다 (#159)
       - app_logs:/app/logs
     depends_on:

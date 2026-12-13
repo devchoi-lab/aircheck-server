@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /**
  * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
- * 기존 API의 CurrentWeather·HourlyForecast 등과 겹치지 않게 하위 타입은 중첩한다.
+ * 현재·시간별·일별은 이 요약에서만 쓰여 하위 타입으로 중첩한다.
  *
  * GET /api/v1/weather/summary 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다.
  * 도메인이 바깥(Swagger)을 모르게 @Schema는 붙이지 않는다. 문서에는 이름·타입만 나온다.

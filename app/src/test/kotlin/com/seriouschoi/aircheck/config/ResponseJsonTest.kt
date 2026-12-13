@@ -2,9 +2,7 @@ package com.seriouschoi.aircheck.config
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.seriouschoi.aircheck.core.domain.model.AirQuality
-import com.seriouschoi.aircheck.core.domain.model.DailyForecast
-import com.seriouschoi.aircheck.core.domain.model.PrecipitationType
-import com.seriouschoi.aircheck.core.domain.model.SkyCondition
+import com.seriouschoi.aircheck.core.domain.model.WeatherSummary
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -49,24 +47,18 @@ class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
     }
 
     @Test
-    fun `DailyForecast date는 YYYY-MM-DD 문자열이다`() {
-        val forecast = DailyForecast(
+    fun `날짜는 YYYY-MM-DD 문자열이다`() {
+        val day = WeatherSummary.Daily(
             date = LocalDate.of(2026, 3, 20),
-            minTemp = 1.0,
-            maxTemp = 12.0,
-            amPrecipProb = 10,
-            pmPrecipProb = 20,
-            amSky = SkyCondition.CLEAR,
-            pmSky = SkyCondition.OVERCAST,
-            amPrecipitationType = PrecipitationType.NONE,
-            pmPrecipitationType = PrecipitationType.SHOWER,
-            isPartial = true
+            condition = null,
+            precipitationProbability = null,
+            minTemperature = null,
+            maxTemperature = null
         )
 
-        val node = objectMapper.readTree(objectMapper.writeValueAsString(forecast))
+        val node = objectMapper.readTree(objectMapper.writeValueAsString(day))
 
         assertEquals("2026-03-20", node["date"].asText())
-        assertEquals(true, node["isPartial"]?.asBoolean())
     }
 
     @Test

@@ -29,9 +29,9 @@
 의존 방향은 `→`로 쓴다 (왼쪽이 오른쪽을 사용한다).
 
 - `:app` → 모든 `:feature:*`, `:core:*` (부트스트랩, 빈 조립)
-- `:feature:weather`, `:feature:push`, `:feature:app-version`, `:feature:admin` → `:core:domain`
+- `:feature:weather`, `:feature:app-version`, `:feature:admin` → `:core:domain`
 - `:core:service` → `:core:domain`
-- `:core:kma-adapter`, `:core:airkorea-adapter`, `:core:fcm-adapter`, `:core:firebase-adapter`, `:core:persistence-adapter`, `:core:bjd-matcher` → `:core:domain`
+- `:core:kma-adapter`, `:core:airkorea-adapter`, `:core:firebase-adapter`, `:core:persistence-adapter`, `:core:bjd-matcher` → `:core:domain`
 - `:core:kma-adapter` → `:util:kma-region`
 - `:core:domain` → `:util:logging`
 
@@ -59,13 +59,17 @@
 
 ## 캐싱 전략
 
-| 캐시 | TTL | 설명 |
-|------|-----|------|
-| `combined` | 1시간 | 날씨+대기질 통합 |
-| `stations` | 24시간 | 측정소 목록 |
+외부 API 원본 응답을 Redis에 캐시한다 (`util:redis-cache`의 `RedisJsonCache`).
 
-- **Caffeine Cache** 사용 (인메모리)
-- 좌표별 캐싱 (`lat,lng` 키)
+| 키 | TTL | 설명 |
+|------|-----|------|
+| `kma:ultra-srt-ncst:{격자}:{발표시각}` | 1시간 | 초단기실황 |
+| `kma:vilage-fcst:{격자}:{발표시각}` | 3시간 (그날 첫 발표는 24시간) | 단기예보 |
+| `kma:mid-land-fcst:{구역}:{발표시각}`, `kma:mid-ta:{구역}:{발표시각}` | 24시간 | 중기육상·중기기온 |
+| `airkorea:stations` | 24시간 | 측정소 목록 |
+| `airkorea:measure:{측정소명}` | 30분 | 측정소별 측정값 |
+
+- 키에 발표시각이 들어가 새 발표는 새 키가 된다. TTL은 지난 키가 언제 지워지는지만 정한다.
 
 ---
 
@@ -103,7 +107,7 @@
 - **PR** → 테스트 (`test.yml`)
 - **main 푸시** → 테스트 → 이미지 빌드(`:dev`) → dev 배포 (`deploy-dev.yml`)
 - **master 푸시** → 테스트 → 이미지 빌드(`:latest`) → prod 배포 (`deploy.yml`)
-- 배포 단계는 `deploy-common.yml`을 같이 쓴다. 시크릿(환경변수, Firebase 키, 인증서)은 GitHub Environment(`dev`/`prod`)에서 배포 때마다 서버에 다시 쓴다.
+- 배포 단계는 `deploy-common.yml`을 같이 쓴다. 시크릿(환경변수, 인증서)은 GitHub Environment(`dev`/`prod`)에서 배포 때마다 서버에 다시 쓴다.
 
 ---
 
