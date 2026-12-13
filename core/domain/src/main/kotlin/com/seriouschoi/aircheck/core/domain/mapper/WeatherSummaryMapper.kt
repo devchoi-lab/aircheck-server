@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.domain.usecase
+package com.seriouschoi.aircheck.core.domain.mapper
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.model.kma.*
@@ -12,8 +12,8 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /*
- * 날씨 요약 조합 규칙 (#196에서 GetWeatherSummaryUseCase에서 분리).
- * 외부 호출 없이 기상청 원본을 받아 현재·시간별·일별을 계산하는 순수 함수만 둔다.
+ * 기상청 원본 → 날씨 요약(현재·시간별·일별) 맵핑 (#196에서 GetWeatherSummaryUseCase에서 분리).
+ * 빈 시각 채우기, 단기·중기 선택 같은 규칙이 섞인 맵핑이다. 외부 호출 없는 순수 함수만 둔다.
  */
 
 private val KST: ZoneId = ZoneId.of("Asia/Seoul")
