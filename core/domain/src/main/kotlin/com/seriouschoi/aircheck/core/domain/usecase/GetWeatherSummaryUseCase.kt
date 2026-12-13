@@ -67,11 +67,11 @@ class GetWeatherSummaryUseCase @Inject constructor(
                 airQuality = air.getOrNull()?.worstGrade(),
                 hourly = hourlyWeather(forecastItems, now),
                 daily = dailyWeather(
-                    forecastItems,
-                    vilageOfDay.getOrNull()?.items.orEmpty(),
-                    midLand.getOrNull(),
-                    midTa.getOrNull(),
-                    now
+                    items = forecastItems,
+                    dayStartItems = vilageOfDay.getOrNull()?.items.orEmpty(),
+                    midLand = midLand.getOrNull(),
+                    midTa = midTa.getOrNull(),
+                    now = now
                 ),
                 errors = errors
             )
@@ -155,7 +155,9 @@ private fun dailyWeather(
         .filter { it >= today }
         .sorted()
         .mapNotNull { date ->
-            val short = shortByDate[date]?.let { shortDay(it, dayStartByDate[date].orEmpty()) }
+            val short = shortByDate[date]?.let { it: List<KmaVilageFcstItem> ->
+                shortDay(it, dayStartByDate[date].orEmpty())
+            }
             val mid = midDay(
                 date = date,
                 land = midLandByDate[date],

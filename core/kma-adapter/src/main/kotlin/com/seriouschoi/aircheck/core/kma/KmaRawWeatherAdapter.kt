@@ -78,7 +78,12 @@ class KmaRawWeatherAdapter(
     /** 단기예보 (최신 발표) */
     override fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst> {
         val (baseDate, baseTime) = calculateVilageFcstBaseDateTime()
-        return fetchVilageFcst(location, baseDate, baseTime, VILAGE_FCST_TTL)
+        return fetchVilageFcst(
+            location = location,
+            baseDate = baseDate,
+            baseTime = baseTime,
+            ttl = VILAGE_FCST_TTL
+        )
     }
 
     /** 그날 00시부터 담긴 단기예보. 전날 23시 발표이고 그날 내내 같은 키를 쓴다. */
