@@ -1,8 +1,8 @@
 package com.seriouschoi.aircheck.config
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
-import com.seriouschoi.aircheck.core.domain.model.WeatherSummary
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

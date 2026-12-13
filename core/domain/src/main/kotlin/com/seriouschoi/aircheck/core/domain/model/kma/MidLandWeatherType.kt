@@ -1,10 +1,10 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.kma
 
 /**
  * 중기육상예보 날씨 문구 (기상청 wf* 필드). 기상청 문서(하늘상태) 기준.
  *
  * 기상청은 "맑음", "흐리고 비" 같은 문구 하나로 하늘상태와 강수를 함께 내려준다.
- * 앱에 보여 줄 때는 [WeatherCondition.of]로 바꾼다.
+ * 앱에 보여 줄 때는 WeatherCondition.of로 바꾼다.
  */
 enum class MidLandWeatherType(val kmaText: String?) {
     CLEAR("맑음"),

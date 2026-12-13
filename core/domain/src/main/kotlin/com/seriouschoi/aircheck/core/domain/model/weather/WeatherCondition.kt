@@ -1,4 +1,8 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.weather
+
+import com.seriouschoi.aircheck.core.domain.model.kma.MidLandWeatherType
+import com.seriouschoi.aircheck.core.domain.model.kma.PrecipitationType
+import com.seriouschoi.aircheck.core.domain.model.kma.SkyCondition
 
 /**
  * 앱에 보여 줄 날씨상태. (#184)

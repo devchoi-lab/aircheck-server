@@ -1,13 +1,13 @@
 package com.seriouschoi.aircheck.core.domain
 
-import com.seriouschoi.aircheck.core.domain.model.AirPollutant
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.AirPollutant
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
-import com.seriouschoi.aircheck.core.domain.model.DataErrorTarget
-import com.seriouschoi.aircheck.core.domain.model.PrecipitationType
-import com.seriouschoi.aircheck.core.domain.model.SkyCondition
-import com.seriouschoi.aircheck.core.domain.model.WeatherCondition
-import com.seriouschoi.aircheck.core.domain.model.WorstAirGrade
+import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
+import com.seriouschoi.aircheck.core.domain.model.kma.PrecipitationType
+import com.seriouschoi.aircheck.core.domain.model.kma.SkyCondition
+import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
+import com.seriouschoi.aircheck.core.domain.model.air.WorstAirGrade
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcstDay
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa

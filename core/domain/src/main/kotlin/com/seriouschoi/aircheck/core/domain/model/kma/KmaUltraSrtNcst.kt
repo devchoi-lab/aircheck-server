@@ -1,6 +1,5 @@
 package com.seriouschoi.aircheck.core.domain.model.kma
 
-import com.seriouschoi.aircheck.core.domain.model.PrecipitationType
 import java.time.Instant
 
 /**

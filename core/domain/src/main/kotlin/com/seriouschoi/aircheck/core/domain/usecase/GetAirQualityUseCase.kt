@@ -1,7 +1,7 @@
 package com.seriouschoi.aircheck.core.domain.usecase
 
 import com.seriouschoi.aircheck.core.domain.exception.LocationNotFoundException
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import jakarta.inject.Inject

@@ -1,6 +1,6 @@
 package com.seriouschoi.aircheck.core.domain.port
 
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 
 /**
  * 대기질 데이터 조회 Port (아웃바운드)

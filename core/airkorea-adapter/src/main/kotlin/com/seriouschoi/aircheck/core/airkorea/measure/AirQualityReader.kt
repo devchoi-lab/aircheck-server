@@ -4,9 +4,9 @@ import com.seriouschoi.aircheck.core.airkorea.api.AirKoreaApi
 import com.seriouschoi.aircheck.core.airkorea.common.kstToInstant
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaDto
 import com.seriouschoi.aircheck.core.airkorea.dto.AirKoreaItemDto
-import com.seriouschoi.aircheck.core.airkorea.dto.toMeasurementFlag
+import com.seriouschoi.aircheck.core.airkorea.dto.toAirMeasurementStatus
 import com.seriouschoi.aircheck.core.airkorea.station.StationInfo
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.util.rediscache.RedisJsonCache
 import kotlinx.serialization.json.Json
@@ -107,27 +107,27 @@ class AirQualityReader(
             pm10 = pm10,
             pm10Station = pm10Station,
             pm10Grade = mainData?.pm10Grade1h?.toIntOrNull(),
-            pm10Flag = mainData?.pm10Flag.toMeasurementFlag(),
+            pm10Flag = mainData?.pm10Flag.toAirMeasurementStatus(),
             pm25 = pm25,
             pm25Station = pm25Station,
             pm25Grade = mainData?.pm25Grade1h?.toIntOrNull(),
-            pm25Flag = mainData?.pm25Flag.toMeasurementFlag(),
+            pm25Flag = mainData?.pm25Flag.toAirMeasurementStatus(),
             // 통합지수 (메인 측정소)
             khaiValue = mainData?.khaiValue?.toIntOrNull(),
             khaiGrade = mainData?.khaiGrade?.toIntOrNull(),
             // 가스류 (메인 측정소)
             so2 = mainData?.so2Value?.toDoubleOrNull(),
             so2Grade = mainData?.so2Grade?.toIntOrNull(),
-            so2Flag = mainData?.so2Flag.toMeasurementFlag(),
+            so2Flag = mainData?.so2Flag.toAirMeasurementStatus(),
             co = mainData?.coValue?.toDoubleOrNull(),
             coGrade = mainData?.coGrade?.toIntOrNull(),
-            coFlag = mainData?.coFlag.toMeasurementFlag(),
+            coFlag = mainData?.coFlag.toAirMeasurementStatus(),
             o3 = mainData?.o3Value?.toDoubleOrNull(),
             o3Grade = mainData?.o3Grade?.toIntOrNull(),
-            o3Flag = mainData?.o3Flag.toMeasurementFlag(),
+            o3Flag = mainData?.o3Flag.toAirMeasurementStatus(),
             no2 = mainData?.no2Value?.toDoubleOrNull(),
             no2Grade = mainData?.no2Grade?.toIntOrNull(),
-            no2Flag = mainData?.no2Flag.toMeasurementFlag()
+            no2Flag = mainData?.no2Flag.toAirMeasurementStatus()
         )
     }
 
