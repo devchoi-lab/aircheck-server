@@ -15,9 +15,6 @@ dependencies {
     implementation(libs.jakarta.servlet.api)
     implementation(libs.jakarta.annotation.api)
     
-    // Firebase Admin (App Check 검증용)
-    implementation(libs.firebase.admin)
-    
     // JWT 검증
     implementation(libs.java.jwt)
     implementation(libs.jwks.rsa)

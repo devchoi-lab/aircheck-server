@@ -11,7 +11,6 @@ dependencies {
 
     // Spring
     implementation(libs.spring.boot.starter.web)
-    implementation(libs.spring.boot.starter.cache)
     implementation(libs.spring.boot.autoconfigure)
     
     // Kotlin Serialization

@@ -54,10 +54,8 @@ kma:
     base-url: http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
     mid-url: http://apis.data.go.kr/1360000/MidFcstInfoService
 
-# Firebase
+# Firebase (App Check 검증용. 서비스 계정 키는 쓰지 않는다)
 firebase:
-  credentials-json: ${FIREBASE_CREDENTIALS_JSON:}
-  key-path: ${FIREBASE_KEY_PATH:/opt/aircheck/firebase-key.json}
   project-id: ${FIREBASE_PROJECT_ID:}
   project-number: ${FIREBASE_PROJECT_NUMBER:}
 

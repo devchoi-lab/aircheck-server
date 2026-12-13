@@ -72,18 +72,7 @@ jobs:
               IdentityFile ~/.ssh/lightsail.pem
           EOF
 
-      # 6. Firebase 서비스 계정 키 갱신
-      - name: Write Firebase key
-        run: |
-          cat <<'FBEOF' > /tmp/firebase-key.json
-          ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          FBEOF
-      - name: Upload Firebase key
-        run: |
-          scp /tmp/firebase-key.json lightsail:/opt/aircheck/firebase-key.json
-          ssh lightsail "sudo chmod 644 /opt/aircheck/firebase-key.json"
-
-      # 7. 환경변수 파일 갱신
+      # 6. 환경변수 파일 갱신
       - name: Update environment file
         run: |
           ssh lightsail \
@@ -105,13 +94,13 @@ jobs:
           sudo chown ec2-user:ec2-user /opt/aircheck/aircheck.env && \
           sudo chmod 600 /opt/aircheck/aircheck.env"
 
-      # 8. compose 파일 동기화
+      # 7. compose 파일 동기화
       - name: Upload compose file
         run: |
           scp ${{ inputs.compose_file }} lightsail:/opt/aircheck/${{ inputs.compose_file }}
 
       # 8-1. nginx 설정 파일 + Cloudflare Origin 인증서
-      # 인증서는 Firebase 키처럼 배포 때마다 시크릿에서 써 준다 → 서버를 새로 만들어도 손으로 복사할 게 없다.
+      # 인증서는 배포 때마다 시크릿에서 써 준다 → 서버를 새로 만들어도 손으로 복사할 게 없다.
       - name: Upload nginx config and origin certificate
         env:
           ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
@@ -126,7 +115,7 @@ jobs:
           ssh lightsail "chmod 644 /opt/aircheck/certs/origin.pem && chmod 600 /opt/aircheck/certs/origin.key"
           rm -f /tmp/origin.pem /tmp/origin.key
 
-      # 9. 새 이미지로 컨테이너 교체
+      # 8. 새 이미지로 컨테이너 교체
       - name: Deploy with Docker Compose
         run: |
           ssh lightsail \
@@ -141,7 +130,7 @@ jobs:
         run: |
           ssh lightsail "docker exec aircheck-nginx nginx -t && docker exec aircheck-nginx nginx -s reload"
 
-      # 10. 헬스 체크 — 서버 안에서 nginx(443) → app 경로로 확인 (#159)
+      # 9. 헬스 체크 — 서버 안에서 nginx(443) → app 경로로 확인 (#159)
       # 외부에서 IP:8080으로 확인하면 8080을 열어 둬야 하고, 방화벽을 Cloudflare IP만 허용하면 외부 확인이 막힌다.
       # -k: Origin 인증서는 Cloudflare만 신뢰하므로 curl 검증은 끈다. 연결·프록시 동작만 본다.
       # 512MB 서버라 기동 시간이 들쭉날쭉해서 고정 sleep 대신 10초 간격으로 최대 5분 재시도한다.
@@ -158,7 +147,7 @@ jobs:
           echo "[${{ inputs.environment }}] Health check failed"
           exit 1
 
-      # 11. 안 쓰는 이미지 정리
+      # 10. 안 쓰는 이미지 정리
       - name: Clean up old images
         run: |
           ssh lightsail "docker image prune -f"

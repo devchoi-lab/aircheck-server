@@ -41,27 +41,21 @@ dependencies {
     implementation(project(":core:bjd-matcher"))
     implementation(project(":core:kma-adapter"))
     implementation(project(":core:persistence-adapter"))
-    implementation(project(":core:fcm-adapter"))
     implementation(project(":core:firebase-adapter"))
     
     // Feature modules
     implementation(project(":feature:weather"))
-    implementation(project(":feature:push"))
     implementation(project(":feature:app-version"))
     implementation(project(":feature:admin"))
     
     // Spring Boot
     implementation(libs.spring.boot.starter.web)
-    implementation(libs.spring.boot.starter.cache)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.jpa)
 
     // Kotlin
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlin.reflect)
-    
-    // Caffeine Cache
-    implementation(libs.caffeine)
     
     // OpenAPI / Swagger UI
     implementation(libs.springdoc.openapi.webmvc.ui)
