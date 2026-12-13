@@ -181,9 +181,12 @@ class GetWeatherSummaryUseCaseTest {
         val gate = CountDownLatch(6)
         fun <T> whenAllStarted(value: T): T {
             gate.countDown()
-            check(gate.await(5, TimeUnit.SECONDS)) { "외부 조회가 동시에 진행되지 않았습니다." }
+            check(gate.await(5, TimeUnit.SECONDS)) {
+                "외부 조회가 동시에 진행되지 않았습니다."
+            }
             return value
         }
+
         val kmaPort = mockk<KmaRawWeatherPort>()
         every { kmaPort.getUltraSrtNcst(any()) } answers {
             whenAllStarted(Result.success(ncst(PrecipitationType.NONE)))
