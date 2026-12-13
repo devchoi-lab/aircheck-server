@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.kma
 
 /**
  * 기상청 강수형태(PTY) 코드. 기상청이 정의한 값을 그대로 담는다.

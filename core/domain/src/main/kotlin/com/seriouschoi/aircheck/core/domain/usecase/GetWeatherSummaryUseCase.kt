@@ -2,7 +2,12 @@ package com.seriouschoi.aircheck.core.domain.usecase
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.exception.LocationNotFoundException
-import com.seriouschoi.aircheck.core.domain.model.*
+import com.seriouschoi.aircheck.core.domain.model.air.worstGrade
+import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
+import com.seriouschoi.aircheck.core.domain.model.error.toDataError
+import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
+import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
+import com.seriouschoi.aircheck.core.domain.model.weather.mostImpactful
 import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
@@ -31,7 +36,7 @@ class GetWeatherSummaryUseCase @Inject constructor(
 
     /**
      * 법정동을 찾지 못하면 어떤 API도 호출하지 않고 [LocationNotFoundException]으로 실패한다.
-     * 법정동을 찾은 뒤에는 항목별 실패를 [WeatherSummary.errors]에 담고 나머지 항목은 채운다.
+     * 법정동을 찾은 뒤에는 항목별 실패를 [com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary.errors]에 담고 나머지 항목은 채운다.
      *
      * @param now 기준 시각. 테스트에서 고정하려고 받는다.
      */

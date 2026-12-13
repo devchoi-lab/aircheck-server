@@ -1,31 +1,7 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.air
 
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
-
-/**
- * 측정기기 상태 플래그.
- * API에서 null로 내려오면 NORMAL. 값이 있으면 해당 시간대 측정값 신뢰 불가.
- *
- * @param apiValue 에어코리아 API에서 내려오는 한글 문자열. NORMAL은 API가 null을 반환하는 정상 상태.
- */
-@Schema(description = "측정기기 상태 플래그")
-enum class MeasurementFlag(val apiValue: String) {
-    @Schema(description = "정상")
-    NORMAL(""),
-
-    @Schema(description = "점검및교정")
-    INSPECTION_AND_CALIBRATION("점검및교정"),
-
-    @Schema(description = "장비점검")
-    EQUIPMENT_CHECK("장비점검"),
-
-    @Schema(description = "자료이상")
-    DATA_ABNORMAL("자료이상"),
-
-    @Schema(description = "통신장애")
-    COMMUNICATION_FAILURE("통신장애")
-}
 
 /**
  * 대기질 응답 (앱으로 전달)
@@ -58,7 +34,7 @@ data class AirQuality(
     val pm10Grade: Int? = null,
 
     @Schema(description = "PM10 측정기기 상태 플래그")
-    val pm10Flag: MeasurementFlag = MeasurementFlag.NORMAL,
+    val pm10Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     @Schema(description = "초미세먼지(PM2.5) 밀도 (μg/m³)", example = "23")
     val pm25: Int?,
@@ -70,7 +46,7 @@ data class AirQuality(
     val pm25Grade: Int? = null,
 
     @Schema(description = "PM2.5 측정기기 상태 플래그")
-    val pm25Flag: MeasurementFlag = MeasurementFlag.NORMAL,
+    val pm25Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     // 통합지수
     @Schema(description = "통합대기환경지수 (CAI)", example = "68")
@@ -87,7 +63,7 @@ data class AirQuality(
     val so2Grade: Int? = null,
 
     @Schema(description = "SO2 측정기기 상태 플래그")
-    val so2Flag: MeasurementFlag = MeasurementFlag.NORMAL,
+    val so2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     @Schema(description = "일산화탄소 CO (ppm)", example = "0.4")
     val co: Double? = null,
@@ -96,7 +72,7 @@ data class AirQuality(
     val coGrade: Int? = null,
 
     @Schema(description = "CO 측정기기 상태 플래그")
-    val coFlag: MeasurementFlag = MeasurementFlag.NORMAL,
+    val coFlag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     @Schema(description = "오존 O3 (ppm)", example = "0.045")
     val o3: Double? = null,
@@ -105,7 +81,7 @@ data class AirQuality(
     val o3Grade: Int? = null,
 
     @Schema(description = "O3 측정기기 상태 플래그")
-    val o3Flag: MeasurementFlag = MeasurementFlag.NORMAL,
+    val o3Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     @Schema(description = "이산화질소 NO2 (ppm)", example = "0.025")
     val no2: Double? = null,
@@ -114,5 +90,5 @@ data class AirQuality(
     val no2Grade: Int? = null,
 
     @Schema(description = "NO2 측정기기 상태 플래그")
-    val no2Flag: MeasurementFlag = MeasurementFlag.NORMAL
+    val no2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL
 )

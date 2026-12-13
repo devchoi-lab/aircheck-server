@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.error
 
 import com.seriouschoi.aircheck.util.logging.errorWithId
 import org.slf4j.Logger

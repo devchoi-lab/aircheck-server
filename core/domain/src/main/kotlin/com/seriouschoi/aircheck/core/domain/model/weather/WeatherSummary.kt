@@ -1,5 +1,7 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.weather
 
+import com.seriouschoi.aircheck.core.domain.model.air.WorstAirGrade
+import com.seriouschoi.aircheck.core.domain.model.error.DataError
 import java.time.Instant
 import java.time.LocalDate
 

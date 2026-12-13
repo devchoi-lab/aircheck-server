@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.error
 
 /**
  * 결과 항목별 에러 정보.

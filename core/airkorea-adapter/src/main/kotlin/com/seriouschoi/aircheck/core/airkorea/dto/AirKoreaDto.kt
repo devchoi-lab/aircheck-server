@@ -1,6 +1,6 @@
 package com.seriouschoi.aircheck.core.airkorea.dto
 
-import com.seriouschoi.aircheck.core.domain.model.MeasurementFlag
+import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurementStatus
 import kotlinx.serialization.Serializable
 
 // ── 에어코리아 API 응답 모델 ───────────────────────────────────────────────
@@ -26,7 +26,7 @@ internal data class AirKoreaItemsDto(val items: List<AirKoreaItemDto> = emptyLis
  * 현재 화면에 1시간 농도(pm10Value)와 24시간 등급(pm10Grade)을 함께 쓰고 있어 시간 기준이 다름 — 추후 검토 필요.
  *
  * Flag 필드: 값이 있으면 비정상 상태 (점검및교정/장비점검/자료이상/통신장애). null이면 정상.
- * AirQuality에 MeasurementFlag enum으로 변환하여 전달.
+ * AirQuality에 AirMeasurementStatus enum으로 변환하여 전달.
  */
 @Serializable
 internal data class AirKoreaItemDto(
@@ -67,7 +67,8 @@ internal data class AirKoreaItemDto(
     /**
      * PM10 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애
-     * 값이 있으면 해당 시간대 측정값 신뢰 불가. → AirQuality.pm10Flag(MeasurementFlag)로 전달.
+     * 값이 있으면 해당 시간대 측정값 신뢰 불가.
+     * → AirQuality.pm10Flag(AirMeasurementStatus)로 전달.
      */
     val pm10Flag: String? = null,
 
@@ -90,7 +91,8 @@ internal data class AirKoreaItemDto(
     /**
      * PM2.5 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애
-     * 값이 있으면 해당 시간대 측정값 신뢰 불가. → AirQuality.pm25Flag(MeasurementFlag)로 전달.
+     * 값이 있으면 해당 시간대 측정값 신뢰 불가.
+     * → AirQuality.pm25Flag(AirMeasurementStatus)로 전달.
      */
     val pm25Flag: String? = null,
 
@@ -115,7 +117,8 @@ internal data class AirKoreaItemDto(
     val so2Grade: String = "-",
     /**
      * 아황산가스 측정기기 상태 플래그. null이면 정상.
-     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애. → AirQuality.so2Flag(MeasurementFlag)로 전달.
+     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
+     * → AirQuality.so2Flag(AirMeasurementStatus)로 전달.
      */
     val so2Flag: String? = null,
 
@@ -125,7 +128,8 @@ internal data class AirKoreaItemDto(
     val coGrade: String = "-",
     /**
      * 일산화탄소 측정기기 상태 플래그. null이면 정상.
-     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애. → AirQuality.coFlag(MeasurementFlag)로 전달.
+     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
+     * → AirQuality.coFlag(AirMeasurementStatus)로 전달.
      */
     val coFlag: String? = null,
 
@@ -135,7 +139,8 @@ internal data class AirKoreaItemDto(
     val o3Grade: String = "-",
     /**
      * 오존 측정기기 상태 플래그. null이면 정상.
-     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애. → AirQuality.o3Flag(MeasurementFlag)로 전달.
+     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
+     * → AirQuality.o3Flag(AirMeasurementStatus)로 전달.
      */
     val o3Flag: String? = null,
 
@@ -145,12 +150,14 @@ internal data class AirKoreaItemDto(
     val no2Grade: String = "-",
     /**
      * 이산화질소 측정기기 상태 플래그. null이면 정상.
-     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애. → AirQuality.no2Flag(MeasurementFlag)로 전달.
+     * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
+     * → AirQuality.no2Flag(AirMeasurementStatus)로 전달.
      */
     val no2Flag: String? = null
 )
 
 // ── 변환 유틸 ──────────────────────────────────────────────────────────────
 
-internal fun String?.toMeasurementFlag(): MeasurementFlag =
-    MeasurementFlag.entries.firstOrNull { it.apiValue == (this ?: "") } ?: MeasurementFlag.NORMAL
+internal fun String?.toAirMeasurementStatus(): AirMeasurementStatus =
+    AirMeasurementStatus.entries.firstOrNull { it.apiValue == (this ?: "") }
+        ?: AirMeasurementStatus.NORMAL

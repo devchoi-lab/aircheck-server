@@ -4,7 +4,7 @@ import com.seriouschoi.aircheck.core.airkorea.measure.AirQualityReader
 import com.seriouschoi.aircheck.core.airkorea.station.StationReader
 import com.seriouschoi.aircheck.core.airkorea.station.nearestTo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
-import com.seriouschoi.aircheck.core.domain.model.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component

@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.core.domain.model
+package com.seriouschoi.aircheck.core.domain.model.air
 
 /**
  * 대기오염 물질. 선언 순서가 유독성 순서다 (앞이 더 유독). (#184)

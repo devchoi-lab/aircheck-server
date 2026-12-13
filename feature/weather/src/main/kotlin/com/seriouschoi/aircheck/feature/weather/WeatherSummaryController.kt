@@ -1,6 +1,6 @@
 package com.seriouschoi.aircheck.feature.weather
 
-import com.seriouschoi.aircheck.core.domain.model.WeatherSummary
+import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import com.seriouschoi.aircheck.core.domain.usecase.GetWeatherSummaryUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
