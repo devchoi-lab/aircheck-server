@@ -5,6 +5,7 @@ import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
+import java.time.LocalDate
 
 /**
  * 기상청(KMA) 응답을 가공 없이 조회하는 Port (아웃바운드)
@@ -17,8 +18,18 @@ interface KmaRawWeatherPort {
     /** 초단기실황 */
     fun getUltraSrtNcst(location: BjdLocation): Result<KmaUltraSrtNcst>
 
-    /** 단기예보 */
+    /** 단기예보 (최신 발표) */
     fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst>
+
+    /**
+     * [date] 00시부터 담긴 단기예보 (전날 23시 발표).
+     *
+     * 최신 발표는 지난 시각이 빠져서, 오후에는 그날 최저·최고기온이 없다.
+     * 그날 하루치가 필요할 때 쓴다.
+     *
+     * @param date KST 날짜
+     */
+    fun getVilageFcstOfDay(location: BjdLocation, date: LocalDate): Result<KmaVilageFcst>
 
     /** 중기육상예보 */
     fun getMidLandFcst(location: BjdLocation): Result<KmaMidLandFcst>

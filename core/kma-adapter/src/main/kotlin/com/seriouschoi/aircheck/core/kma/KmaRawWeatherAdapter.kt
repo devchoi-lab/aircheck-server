@@ -32,6 +32,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.time.Duration
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /**
  * KmaRawWeatherPort 구현체.
@@ -73,16 +75,34 @@ class KmaRawWeatherAdapter(
             }
         }.onFailure { log.error("초단기실황 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
 
+    /** 단기예보 (최신 발표) */
+    override fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst> {
+        val (baseDate, baseTime) = calculateVilageFcstBaseDateTime()
+        return fetchVilageFcst(location, baseDate, baseTime, VILAGE_FCST_TTL)
+    }
+
+    /** 그날 00시부터 담긴 단기예보. 전날 23시 발표이고 그날 내내 같은 키를 쓴다. */
+    override fun getVilageFcstOfDay(location: BjdLocation, date: LocalDate): Result<KmaVilageFcst> {
+        val baseDate = date.minusDays(1).format(DateTimeFormatter.BASIC_ISO_DATE)
+        return fetchVilageFcst(location, baseDate, "2300", VILAGE_FCST_OF_DAY_TTL)
+    }
+
     /**
-     * 단기예보. 최대 +5일 예보이고 시각·항목마다 한 행이라 1000행을 넘는다. 잘리지 않게 넉넉히 요청한다.
+     * 단기예보. 최대 +5일 예보이고 시각·항목마다 한 행이라 1000행을 넘는다.
+     * 잘리지 않게 넉넉히 요청한다.
+     * 같은 격자·발표시각이면 [getVilageFcst]와 [getVilageFcstOfDay]가 캐시를 같이 쓴다.
      */
-    override fun getVilageFcst(location: BjdLocation): Result<KmaVilageFcst> =
+    private fun fetchVilageFcst(
+        location: BjdLocation,
+        baseDate: String,
+        baseTime: String,
+        ttl: Duration
+    ): Result<KmaVilageFcst> =
         runCatching {
             check(apiKey.isNotBlank()) { "KMA API key not configured" }
             val grid = KmaGridConverter.toGrid(location.lat, location.lng)
-            val (baseDate, baseTime) = calculateVilageFcstBaseDateTime()
             val key = "kma:vilage-fcst:${grid.nx}_${grid.ny}:$baseDate$baseTime"
-            cache.getOrLoad(key, KmaVilageFcst::class.java, VILAGE_FCST_TTL) {
+            cache.getOrLoad(key, KmaVilageFcst::class.java, ttl) {
                 runWithUsage("KMA_VILAGE_FCST", apiUsagePort) {
                     val response = kmaApi.getVilageFcst(
                         serviceKey = apiKey, pageNo = 1, numOfRows = 2000, dataType = "JSON",
@@ -92,10 +112,15 @@ class KmaRawWeatherAdapter(
                     check(parsed.response.header.resultCode == "00") {
                         "KMA vilage fcst error: ${parsed.response.header.resultMsg}"
                     }
-                    parseVilageFcst(parsed.response.body?.items?.item ?: error("KMA vilage fcst: no items"))
+                    val items = parsed.response.body?.items?.item
+                        ?: error("KMA vilage fcst: no items")
+                    parseVilageFcst(items)
                 }
             }
-        }.onFailure { log.error("단기예보 조회 실패 (lat=${location.lat}, lng=${location.lng})", it) }
+        }.onFailure {
+            val at = "lat=${location.lat}, lng=${location.lng}, base=$baseDate$baseTime"
+            log.error("단기예보 조회 실패 ($at)", it)
+        }
 
     /** 중기육상예보. 발표는 하루 1회(18시)이고, 예보구역은 법정동 코드로 정한다. */
     override fun getMidLandFcst(location: BjdLocation): Result<KmaMidLandFcst> =
@@ -158,6 +183,8 @@ class KmaRawWeatherAdapter(
         val ULTRA_SRT_NCST_TTL: Duration = Duration.ofHours(1)
         /** 단기예보: 3시간마다 발표 */
         val VILAGE_FCST_TTL: Duration = Duration.ofHours(3)
+        /** 그날 첫 단기예보: 그날 하루 동안 쓴다 */
+        val VILAGE_FCST_OF_DAY_TTL: Duration = Duration.ofHours(24)
         /** 중기예보(육상·기온): 하루 1회 발표 */
         val MID_FCST_TTL: Duration = Duration.ofHours(24)
     }
