@@ -18,6 +18,7 @@ enum class DataErrorTarget {
     SHORT_FORECAST,     // 초단기실황 + 단기예보 (기존 API)
     ULTRA_SRT_NCST,     // 초단기실황
     VILAGE_FCST,        // 단기예보
+    VILAGE_FCST_OF_DAY, // 그날 00시부터의 단기예보 (일별 최저·최고기온용)
     MID_LAND_FORECAST,  // 중기육상예보
     MID_TA_FORECAST,    // 중기기온예보
     AIR_QUALITY         // 대기질

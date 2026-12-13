@@ -41,6 +41,8 @@ class GetWeatherSummaryUseCase @Inject constructor(
 
         val ncst = kmaRawWeatherPort.getUltraSrtNcst(location)
         val vilage = kmaRawWeatherPort.getVilageFcst(location)
+        val today = now.atZone(KST).toLocalDate()
+        val vilageOfDay = kmaRawWeatherPort.getVilageFcstOfDay(location, today)
         val midLand = kmaRawWeatherPort.getMidLandFcst(location)
         val midTa = kmaRawWeatherPort.getMidTa(location)
         val air = airQualityPort.getAirQuality(location.lat, location.lng)
@@ -48,6 +50,10 @@ class GetWeatherSummaryUseCase @Inject constructor(
         val errors = listOfNotNull(
             ncst.toDataError(DataErrorTarget.ULTRA_SRT_NCST, log, "초단기실황 조회 실패 (lat=$lat, lng=$lng)"),
             vilage.toDataError(DataErrorTarget.VILAGE_FCST, log, "단기예보 조회 실패 (lat=$lat, lng=$lng)"),
+            vilageOfDay.toDataError(
+                DataErrorTarget.VILAGE_FCST_OF_DAY, log,
+                "오늘 단기예보 조회 실패 (lat=$lat, lng=$lng)"
+            ),
             midLand.toDataError(DataErrorTarget.MID_LAND_FORECAST, log, "중기육상예보 조회 실패 (lat=$lat, lng=$lng)"),
             midTa.toDataError(DataErrorTarget.MID_TA_FORECAST, log, "중기기온예보 조회 실패 (lat=$lat, lng=$lng)"),
             air.toDataError(DataErrorTarget.AIR_QUALITY, log, "대기질 조회 실패 (lat=$lat, lng=$lng)")
@@ -60,7 +66,13 @@ class GetWeatherSummaryUseCase @Inject constructor(
                 current = ncst.getOrNull()?.let { currentWeather(it, forecastItems, now) },
                 airQuality = air.getOrNull()?.worstGrade(),
                 hourly = hourlyWeather(forecastItems, now),
-                daily = dailyWeather(forecastItems, midLand.getOrNull(), midTa.getOrNull(), now),
+                daily = dailyWeather(
+                    items = forecastItems,
+                    dayStartItems = vilageOfDay.getOrNull()?.items.orEmpty(),
+                    midLand = midLand.getOrNull(),
+                    midTa = midTa.getOrNull(),
+                    now = now
+                ),
                 errors = errors
             )
         )
@@ -119,18 +131,23 @@ private fun hourlyWeather(
 /**
  * 오늘부터 날짜별 예보. 단기와 중기를 합친다.
  *
+ * 단기 최저·최고기온은 최신 발표에 없으면(지난 시각) 그날 첫 발표([dayStartItems])에서 채운다.
+ * 날씨·강수확률은 최신 발표의 남은 시각만 본다. 지나간 새벽 비가 오늘 날씨를 덮지 않게.
+ *
  * 단기에 그날 최저·최고기온이 모두 있으면(하루치가 온전하면) 단기를 쓴다.
  * 아니면(오늘 오후, 단기 마지막 반쪽 날 등) 항목별로 중기를 쓰고, 중기에 없으면 단기를 쓴다.
  * 모든 항목이 없는 날짜는 담지 않는다.
  */
 private fun dailyWeather(
     items: List<KmaVilageFcstItem>,
+    dayStartItems: List<KmaVilageFcstItem>,
     midLand: KmaMidLandFcst?,
     midTa: KmaMidTa?,
     now: Instant
 ): List<WeatherSummary.Daily> {
     val today = now.atZone(KST).toLocalDate()
     val shortByDate = items.groupBy { it.forecastTime.atZone(KST).toLocalDate() }
+    val dayStartByDate = dayStartItems.groupBy { it.forecastTime.atZone(KST).toLocalDate() }
     val midLandByDate = midLand?.days.orEmpty().associateBy { it.date }
     val midTaByDate = midTa?.days.orEmpty().associateBy { it.date }
 
@@ -138,7 +155,9 @@ private fun dailyWeather(
         .filter { it >= today }
         .sorted()
         .mapNotNull { date ->
-            val short = shortByDate[date]?.let(::shortDay)
+            val short = shortByDate[date]?.let { it: List<KmaVilageFcstItem> ->
+                shortDay(it, dayStartByDate[date].orEmpty())
+            }
             val mid = midDay(
                 date = date,
                 land = midLandByDate[date],
@@ -159,13 +178,21 @@ private fun dailyWeather(
         }
 }
 
-/** 단기예보 하루치. 날씨는 그날 시각별 날씨 중 영향이 가장 큰 것, 강수확률은 가장 높은 값. */
-private fun shortDay(items: List<KmaVilageFcstItem>): WeatherSummary.Daily = WeatherSummary.Daily(
+/**
+ * 단기예보 하루치. 날씨는 그날 시각별 날씨 중 영향이 가장 큰 것, 강수확률은 가장 높은 값.
+ * 최저·최고기온은 [items](최신 발표)에 없으면 [dayStart](그날 첫 발표)에서 가져온다.
+ */
+private fun shortDay(
+    items: List<KmaVilageFcstItem>,
+    dayStart: List<KmaVilageFcstItem>
+): WeatherSummary.Daily = WeatherSummary.Daily(
     date = items.first().forecastTime.atZone(KST).toLocalDate(),
     condition = items.mapNotNull { WeatherCondition.of(it.sky, it.precipitationType) }.mostImpactful(),
     precipitationProbability = items.mapNotNull { it.precipitationProbability }.maxOrNull(),
-    minTemperature = items.firstNotNullOfOrNull { it.minTemperature },
+    minTemperature = items.firstNotNullOfOrNull { it.minTemperature }
+        ?: dayStart.firstNotNullOfOrNull { it.minTemperature },
     maxTemperature = items.firstNotNullOfOrNull { it.maxTemperature }
+        ?: dayStart.firstNotNullOfOrNull { it.maxTemperature }
 )
 
 /** 중기예보 하루치. 오전·오후(3~7일) 또는 단일값(8~10일) 중 영향이 큰 날씨, 가장 높은 강수확률. */

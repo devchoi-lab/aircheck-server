@@ -129,6 +129,41 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
+    fun `오늘 최저·최고는 최신 발표에 없으면 그날 첫 발표에서, 날씨는 최신 발표에서 가져온다`() {
+        val result = createUseCase(
+            // 08시 발표: 오늘 06시(최저)가 지나 빠져 있다
+            vilage = Result.success(
+                KmaVilageFcst(
+                    baseTime = kst(13, 8),
+                    items = listOf(
+                        item(kst(13, 11), sky = SkyCondition.CLEAR),
+                        item(kst(13, 15), maxTemperature = 5.0, sky = SkyCondition.CLEAR)
+                    )
+                )
+            ),
+            // 전날 23시 발표: 오늘 00시부터
+            vilageOfDay = Result.success(
+                KmaVilageFcst(
+                    baseTime = kst(12, 23),
+                    items = listOf(
+                        item(kst(13, 3), precipitationType = PrecipitationType.RAIN),
+                        item(kst(13, 6), minTemperature = -4.0),
+                        item(kst(13, 15), maxTemperature = 3.0)
+                    )
+                )
+            )
+        ).execute(LAT, LNG, NOW).getOrThrow()
+
+        val today = result.daily.single { it.date == LocalDate.of(2026, 12, 13) }
+        assertEquals(-4.0, today.minTemperature, "최저는 그날 첫 발표에서 채워야 합니다.")
+        assertEquals(5.0, today.maxTemperature, "최신 발표에 있는 최고는 최신 값을 써야 합니다.")
+        assertEquals(
+            WeatherCondition.CLEAR, today.condition,
+            "지나간 새벽 비가 오늘 날씨를 덮으면 안 됩니다."
+        )
+    }
+
+    @Test
     fun `대기질은 가장 나쁜 등급을, 같으면 더 유독한 물질을 보여 준다`() {
         val result = createUseCase(
             air = Result.success(airQuality(pm10Grade = 3, pm25Grade = 2, o3Grade = 3))
@@ -141,6 +176,8 @@ class GetWeatherSummaryUseCaseTest {
     private fun createUseCase(
         ncst: Result<KmaUltraSrtNcst> = Result.success(ncst(PrecipitationType.NONE)),
         vilage: Result<KmaVilageFcst> = Result.success(KmaVilageFcst(kst(13, 5), listOf(item(kst(13, 10))))),
+        vilageOfDay: Result<KmaVilageFcst> =
+            Result.success(KmaVilageFcst(kst(12, 23), emptyList())),
         midLand: Result<KmaMidLandFcst> = Result.success(KmaMidLandFcst(kst(12, 18), "11B00000", emptyList())),
         midTa: Result<KmaMidTa> = Result.success(KmaMidTa(kst(12, 18), "11B10101", emptyList())),
         air: Result<AirQuality> = Result.success(airQuality(pm10Grade = 1))
@@ -153,6 +190,7 @@ class GetWeatherSummaryUseCaseTest {
         val kmaPort = mockk<KmaRawWeatherPort>()
         every { kmaPort.getUltraSrtNcst(any()) } returns ncst
         every { kmaPort.getVilageFcst(any()) } returns vilage
+        every { kmaPort.getVilageFcstOfDay(any(), any()) } returns vilageOfDay
         every { kmaPort.getMidLandFcst(any()) } returns midLand
         every { kmaPort.getMidTa(any()) } returns midTa
 
