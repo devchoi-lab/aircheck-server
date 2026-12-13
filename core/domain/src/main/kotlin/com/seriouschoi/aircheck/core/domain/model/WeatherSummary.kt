@@ -7,13 +7,18 @@ import java.time.LocalDate
  * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
  * 기존 API의 CurrentWeather·HourlyForecast 등과 겹치지 않게 하위 타입은 중첩한다.
  *
- * 항목마다 원본 API가 달라서 일부가 실패해도 나머지는 채운다. 실패한 항목은 비우고 [errors]에 이유를 담는다.
+ * GET /api/v1/weather/summary 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다.
+ * 도메인이 바깥(Swagger)을 모르게 @Schema는 붙이지 않는다. 문서에는 이름·타입만 나온다.
+ *
+ * 항목마다 원본 API가 달라서 일부가 실패해도 나머지는 채운다.
+ * 실패한 항목은 비우고 [errors]에 이유를 담는다.
  *
  * @param locationName 법정동명
  * @param current 현재 날씨. 초단기실황이 실패하면 null
  * @param airQuality 가장 나쁜 대기질 등급. 대기질 조회가 실패했거나 등급이 하나도 없으면 null
- * @param hourly 현재 시각부터 최대 48시간. 단기예보가 실패하면 비어 있다
+ * @param hourly 현재 정시부터 최대 48시간. 단기예보가 실패하면 비어 있다
  * @param daily 오늘부터 날짜 오름차순. 단기·중기를 합친다
+ * @param errors 실패한 항목. 모두 성공하면 비어 있다
  */
 data class WeatherSummary(
     val locationName: String,
@@ -27,7 +32,9 @@ data class WeatherSummary(
      * 현재 날씨.
      *
      * @param observedAt 초단기실황 발표 시각 (UTC)
-     * @param condition 강수형태는 실황, 하늘상태는 현재와 가장 가까운 단기예보 시각 기준. 알 수 없으면 null
+     * @param condition 강수형태는 실황, 하늘상태는 현재와 가장 가까운 단기예보 시각 기준.
+     *   알 수 없으면 null
+     * @param feelsLike 체감온도. 기상청 산출 조건(겨울 풍속 등)이 안 맞으면 null
      */
     data class Current(
         val observedAt: Instant,
