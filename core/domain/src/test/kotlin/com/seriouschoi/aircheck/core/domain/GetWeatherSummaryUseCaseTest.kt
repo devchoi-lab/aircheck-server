@@ -149,14 +149,21 @@ class GetWeatherSummaryUseCaseTest {
         every { bjdPort.locate(any(), any()) } returns BjdLocation(
             name = "역삼동", doCode = 1100000000L, sigunguCode = 1168000000L, lat = LAT, lng = LNG
         )
+
         val kmaPort = mockk<KmaRawWeatherPort>()
         every { kmaPort.getUltraSrtNcst(any()) } returns ncst
         every { kmaPort.getVilageFcst(any()) } returns vilage
         every { kmaPort.getMidLandFcst(any()) } returns midLand
         every { kmaPort.getMidTa(any()) } returns midTa
+
         val airPort = mockk<AirQualityPort>()
         every { airPort.getAirQuality(any(), any()) } returns air
-        return GetWeatherSummaryUseCase(bjdPort, kmaPort, airPort)
+
+        return GetWeatherSummaryUseCase(
+            bjdPort = bjdPort,
+            kmaRawWeatherPort = kmaPort,
+            airQualityPort = airPort
+        )
     }
 
     private companion object {

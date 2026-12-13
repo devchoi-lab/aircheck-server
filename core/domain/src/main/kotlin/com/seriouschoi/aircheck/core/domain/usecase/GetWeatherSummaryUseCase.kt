@@ -2,19 +2,8 @@ package com.seriouschoi.aircheck.core.domain.usecase
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.exception.LocationNotFoundException
-import com.seriouschoi.aircheck.core.domain.model.DataErrorTarget
-import com.seriouschoi.aircheck.core.domain.model.MidLandWeatherType
-import com.seriouschoi.aircheck.core.domain.model.WeatherCondition
-import com.seriouschoi.aircheck.core.domain.model.WeatherSummary
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcstDay
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTaDay
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
-import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcstItem
-import com.seriouschoi.aircheck.core.domain.model.mostImpactful
-import com.seriouschoi.aircheck.core.domain.model.toDataError
-import com.seriouschoi.aircheck.core.domain.model.worstGrade
+import com.seriouschoi.aircheck.core.domain.model.*
+import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
@@ -84,7 +73,11 @@ private val KST: ZoneId = ZoneId.of("Asia/Seoul")
 private const val HOURLY_COUNT = 48L
 
 /** 강수형태는 실황, 하늘상태는 실황에 없어서 현재와 가장 가까운 단기예보 시각의 값을 쓴다. */
-private fun currentWeather(ncst: KmaUltraSrtNcst, items: List<KmaVilageFcstItem>, now: Instant): WeatherSummary.Current {
+private fun currentWeather(
+    ncst: KmaUltraSrtNcst,
+    items: List<KmaVilageFcstItem>,
+    now: Instant
+): WeatherSummary.Current {
     val nearest = items.minByOrNull { Duration.between(it.forecastTime, now).abs() }
     return WeatherSummary.Current(
         observedAt = ncst.baseTime,
@@ -98,7 +91,9 @@ private fun currentWeather(ncst: KmaUltraSrtNcst, items: List<KmaVilageFcstItem>
  * 현재 정시부터 최대 [HOURLY_COUNT]시간. 예보에 없는 시각은 직전 시각의 예보로 채운다.
  * 직전 예보도 없는 앞쪽 시각(발표 직후)과 마지막 예보 이후는 담지 않는다.
  */
-private fun hourlyWeather(items: List<KmaVilageFcstItem>, now: Instant): List<WeatherSummary.Hourly> {
+private fun hourlyWeather(
+    items: List<KmaVilageFcstItem>, now: Instant
+): List<WeatherSummary.Hourly> {
     val last = items.maxOfOrNull { it.forecastTime } ?: return emptyList()
     val start = now.truncatedTo(ChronoUnit.HOURS)
     val end = minOf(start.plus(HOURLY_COUNT - 1, ChronoUnit.HOURS), last)
@@ -144,8 +139,15 @@ private fun dailyWeather(
         .sorted()
         .mapNotNull { date ->
             val short = shortByDate[date]?.let(::shortDay)
-            val mid = midDay(date, midLandByDate[date], midTaByDate[date])
-            val day = if (short != null && short.minTemperature != null && short.maxTemperature != null) short
+            val mid = midDay(
+                date = date,
+                land = midLandByDate[date],
+                ta = midTaByDate[date]
+            )
+            val day = if (
+                short != null && short.minTemperature != null && short.maxTemperature != null
+            )
+                short
             else WeatherSummary.Daily(
                 date = date,
                 condition = mid.condition ?: short?.condition,
@@ -167,16 +169,24 @@ private fun shortDay(items: List<KmaVilageFcstItem>): WeatherSummary.Daily = Wea
 )
 
 /** 중기예보 하루치. 오전·오후(3~7일) 또는 단일값(8~10일) 중 영향이 큰 날씨, 가장 높은 강수확률. */
-private fun midDay(date: LocalDate, land: KmaMidLandFcstDay?, ta: KmaMidTaDay?): WeatherSummary.Daily = WeatherSummary.Daily(
-    date = date,
-    condition = listOfNotNull(land?.amWeather, land?.pmWeather, land?.weather)
-        .filter { it.isNotBlank() }
-        .map { WeatherCondition.of(MidLandWeatherType.fromKmaText(it)) }
-        .mostImpactful(),
-    precipitationProbability = listOfNotNull(land?.amPrecipProb, land?.pmPrecipProb, land?.precipProb).maxOrNull(),
-    minTemperature = ta?.minTemperature?.toDouble(),
-    maxTemperature = ta?.maxTemperature?.toDouble()
-)
+private fun midDay(date: LocalDate, land: KmaMidLandFcstDay?, ta: KmaMidTaDay?): WeatherSummary.Daily =
+    WeatherSummary.Daily(
+        date = date,
+        condition = listOfNotNull(
+            land?.amWeather,
+            land?.pmWeather,
+            land?.weather
+        ).filter { it.isNotBlank() }
+            .map { WeatherCondition.of(MidLandWeatherType.fromKmaText(it)) }
+            .mostImpactful(),
+        precipitationProbability = listOfNotNull(
+            land?.amPrecipProb,
+            land?.pmPrecipProb,
+            land?.precipProb
+        ).maxOrNull(),
+        minTemperature = ta?.minTemperature?.toDouble(),
+        maxTemperature = ta?.maxTemperature?.toDouble()
+    )
 
 private fun WeatherSummary.Daily.isEmpty(): Boolean =
     condition == null && precipitationProbability == null && minTemperature == null && maxTemperature == null

@@ -63,6 +63,8 @@ enum class MidLandWeatherType(val kmaText: String?) {
 
     companion object {
         /** 문구가 일치하는 타입. 앞뒤 공백은 무시한다. 일치하는 것이 없으면 [UNKNOWN]. */
-        fun fromKmaText(text: String): MidLandWeatherType = text.trim().let { t -> entries.firstOrNull { it.kmaText == t } } ?: UNKNOWN
+        fun fromKmaText(text: String): MidLandWeatherType = text.trim().let { t ->
+            entries.firstOrNull { it.kmaText == t }
+        } ?: UNKNOWN
     }
 }

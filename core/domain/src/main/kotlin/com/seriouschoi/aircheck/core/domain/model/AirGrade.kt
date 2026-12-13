@@ -37,6 +37,8 @@ fun AirQuality.worstGrade(): WorstAirGrade? =
         AirPollutant.NO2 to no2Grade,
         AirPollutant.SO2 to so2Grade,
         AirPollutant.CO to coGrade
+    ).mapNotNull { (pollutant, grade) ->
+        grade?.let { WorstAirGrade(it, pollutant) }
+    }.maxWithOrNull(
+        compareBy<WorstAirGrade> { it.grade }.thenByDescending { it.pollutant.ordinal }
     )
-        .mapNotNull { (pollutant, grade) -> grade?.let { WorstAirGrade(it, pollutant) } }
-        .maxWithOrNull(compareBy<WorstAirGrade> { it.grade }.thenByDescending { it.pollutant.ordinal })
