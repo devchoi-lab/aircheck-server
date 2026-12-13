@@ -1,94 +1,58 @@
 package com.seriouschoi.aircheck.core.domain.model.air
 
-import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
 
 /**
- * 대기질 응답 (앱으로 전달)
+ * 대기질 (GET /api/v1/weather/air 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다)
  *
- * 밀도 값과 가스 농도를 반환합니다.
- * Grade: 에어코리아 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨).
+ * 농도와 에어코리아 1시간 등급(1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨)을 담는다.
+ * PM10/PM2.5 값이 메인 측정소에 없으면 주변 측정소에서 가져오고,
+ * 그 측정소 이름을 pm10Station/pm25Station에 담는다.
  *
- * PM10/PM25 값이 메인 측정소에 없으면 주변 측정소에서 가져오며,
- * 이 경우 pm10Station/pm25Station에 해당 측정소 정보가 표시됩니다.
+ * @param stationName 메인 측정소 이름 (예: 중구)
+ * @param sidoName 시도명 (예: 서울)
+ * @param dataTime 측정 시각 (UTC)
+ * @param pm10 미세먼지 PM10 농도 (μg/m³)
+ * @param pm10Station PM10 값을 가져온 측정소
+ * @param pm25 초미세먼지 PM2.5 농도 (μg/m³)
+ * @param pm25Station PM2.5 값을 가져온 측정소
+ * @param khaiValue 통합대기환경지수 (CAI)
+ * @param khaiGrade 통합대기환경지수 등급 (1~4)
+ * @param so2 아황산가스 (ppm)
+ * @param co 일산화탄소 (ppm)
+ * @param o3 오존 (ppm)
+ * @param no2 이산화질소 (ppm)
  */
-@Schema(description = "대기질 정보")
 data class AirQuality(
-    @Schema(description = "메인 측정소 이름", example = "중구")
     val stationName: String,
-
-    @Schema(description = "시도명", example = "서울")
     val sidoName: String,
-
-    @Schema(description = "측정 시간 (UTC, ISO 8601)", example = "2024-03-17T12:00:00Z")
     val dataTime: Instant,
 
     // 미세먼지
-    @Schema(description = "미세먼지(PM10) 밀도 (μg/m³)", example = "45")
     val pm10: Int?,
-
-    @Schema(description = "PM10 측정소", example = "중구")
     val pm10Station: String,
-
-    @Schema(description = "PM10 에어코리아 1시간 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "2")
     val pm10Grade: Int? = null,
-
-    @Schema(description = "PM10 측정기기 상태 플래그")
     val pm10Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    @Schema(description = "초미세먼지(PM2.5) 밀도 (μg/m³)", example = "23")
     val pm25: Int?,
-
-    @Schema(description = "PM2.5 측정소", example = "소사본동")
     val pm25Station: String,
-
-    @Schema(description = "PM2.5 에어코리아 1시간 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "2")
     val pm25Grade: Int? = null,
-
-    @Schema(description = "PM2.5 측정기기 상태 플래그")
     val pm25Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
     // 통합지수
-    @Schema(description = "통합대기환경지수 (CAI)", example = "68")
     val khaiValue: Int? = null,
-
-    @Schema(description = "통합대기환경지수 등급 (1~4)", example = "2")
     val khaiGrade: Int? = null,
 
-    // 가스류 (ppm)
-    @Schema(description = "아황산가스 SO2 (ppm)", example = "0.003")
+    // 가스류
     val so2: Double? = null,
-
-    @Schema(description = "SO2 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
     val so2Grade: Int? = null,
-
-    @Schema(description = "SO2 측정기기 상태 플래그")
     val so2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    @Schema(description = "일산화탄소 CO (ppm)", example = "0.4")
     val co: Double? = null,
-
-    @Schema(description = "CO 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
     val coGrade: Int? = null,
-
-    @Schema(description = "CO 측정기기 상태 플래그")
     val coFlag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    @Schema(description = "오존 O3 (ppm)", example = "0.045")
     val o3: Double? = null,
-
-    @Schema(description = "O3 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
     val o3Grade: Int? = null,
-
-    @Schema(description = "O3 측정기기 상태 플래그")
     val o3Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    @Schema(description = "이산화질소 NO2 (ppm)", example = "0.025")
     val no2: Double? = null,
-
-    @Schema(description = "NO2 에어코리아 등급 (1:좋음/2:보통/3:나쁨/4:매우나쁨)", example = "1")
     val no2Grade: Int? = null,
-
-    @Schema(description = "NO2 측정기기 상태 플래그")
     val no2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL
 )

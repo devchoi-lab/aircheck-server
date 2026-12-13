@@ -21,7 +21,6 @@ mockk = "1.13.16"
 java-jwt = "4.4.0"
 jwks-rsa = "0.22.1"
 kotlin-logging = "3.0.5"
-swagger-annotations = "2.2.19"
 wiremock = "3.9.2"
 
 [libraries]
@@ -60,7 +59,6 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 java-jwt = { module = "com.auth0:java-jwt", version.ref = "java-jwt" }
 jwks-rsa = { module = "com.auth0:jwks-rsa", version.ref = "jwks-rsa" }
 kotlin-logging = { module = "io.github.microutils:kotlin-logging-jvm", version.ref = "kotlin-logging" }
-swagger-annotations = { module = "io.swagger.core.v3:swagger-annotations", version.ref = "swagger-annotations" }
 wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 
 [plugins]
