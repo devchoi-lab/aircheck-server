@@ -15,11 +15,17 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * 응답 JSON의 시각 형식 테스트.
- * 형식은 [InstantJsonSerializer], [LocalDateJsonSerializer]가 정한다.
+ * 시각 JSON 형식 테스트.
+ * 형식은 [InstantJsonSerializer], [LocalDateJsonSerializer]가 정하고,
+ * 같은 형식을 [InstantJsonDeserializer], [LocalDateJsonDeserializer]가 읽는다 (Redis 캐시).
  */
 @JsonTest
-@Import(InstantJsonSerializer::class, LocalDateJsonSerializer::class)
+@Import(
+    InstantJsonSerializer::class,
+    LocalDateJsonSerializer::class,
+    InstantJsonDeserializer::class,
+    LocalDateJsonDeserializer::class
+)
 class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
 
     @SpringBootConfiguration
@@ -61,5 +67,20 @@ class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
 
         assertEquals("2026-03-20", node["date"].asText())
         assertEquals(true, node["isPartial"]?.asBoolean())
+    }
+
+    @Test
+    fun `쓴 시각 형식을 그대로 다시 읽는다`() {
+        val instant = Instant.parse("2026-03-20T00:00:00Z")
+        val date = LocalDate.of(2026, 3, 20)
+
+        assertEquals(
+            instant,
+            objectMapper.readValue(objectMapper.writeValueAsString(instant), Instant::class.java)
+        )
+        assertEquals(
+            date,
+            objectMapper.readValue(objectMapper.writeValueAsString(date), LocalDate::class.java)
+        )
     }
 }
