@@ -171,36 +171,6 @@ class AdminController(
         return AppCheckStatusResponse(enabled = request.enabled)
     }
     
-    // ─────────────────────────────────────────────────────────────────────────
-    // KMA API Settings
-    // ─────────────────────────────────────────────────────────────────────────
-    
-    /**
-     * KMA 병렬 호출 상태 조회
-     */
-    @GetMapping("/kma/parallel")
-    fun getKmaParallelStatus(
-        @RequestHeader("X-Admin-Key") apiKey: String?
-    ): KmaParallelResponse {
-        validateApiKey(apiKey)
-        return KmaParallelResponse(
-            parallel = serviceConfigUseCase.isKmaParallelEnabled()
-        )
-    }
-    
-    /**
-     * KMA 병렬/순차 호출 전환
-     */
-    @PostMapping("/kma/parallel")
-    fun toggleKmaParallel(
-        @RequestHeader("X-Admin-Key") apiKey: String?,
-        @RequestBody request: KmaParallelRequest
-    ): KmaParallelResponse {
-        validateApiKey(apiKey)
-        serviceConfigUseCase.setKmaParallelEnabled(request.parallel)
-        return KmaParallelResponse(parallel = request.parallel)
-    }
-    
     companion object {
         val API_LIMITS = mapOf(
             "OPEN_METEO" to 10_000L,
@@ -238,12 +208,4 @@ data class RemainingCalls(
     val used: Long,
     val remaining: Long,
     val usagePercent: Double
-)
-
-data class KmaParallelRequest(
-    val parallel: Boolean
-)
-
-data class KmaParallelResponse(
-    val parallel: Boolean
 )
