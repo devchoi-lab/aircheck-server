@@ -30,7 +30,6 @@
 
 - `:app` → 모든 `:feature:*`, `:core:*` (부트스트랩, 빈 조립)
 - `:feature:weather`, `:feature:app-version`, `:feature:admin` → `:core:domain`
-- `:core:service` → `:core:domain`
 - `:core:kma-adapter`, `:core:airkorea-adapter`, `:core:firebase-adapter`, `:core:persistence-adapter`, `:core:bjd-matcher` → `:core:domain`
 - `:core:kma-adapter` → `:util:kma-region`
 - `:core:domain` → `:util:logging`

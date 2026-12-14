@@ -4,7 +4,6 @@ rootProject.name = "aircheck-server"
 
 // Core modules
 include(":core:domain")              // Port 인터페이스, 도메인 모델, UseCase
-include(":core:service")             // 비즈니스 로직
 include(":core:airkorea-adapter")    // 에어코리아 API (대기질)
 include(":core:kma-adapter")         // 기상청 API (초단기/단기예보)
 include(":core:persistence-adapter") // JPA + MariaDB

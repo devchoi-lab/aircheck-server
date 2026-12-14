@@ -36,7 +36,6 @@ extra["testcontainers.version"] = libs.versions.testcontainers.get()
 dependencies {
     // Core modules
     implementation(project(":core:domain"))
-    implementation(project(":core:service"))
     implementation(project(":core:airkorea-adapter"))
     implementation(project(":core:bjd-matcher"))
     implementation(project(":core:kma-adapter"))
