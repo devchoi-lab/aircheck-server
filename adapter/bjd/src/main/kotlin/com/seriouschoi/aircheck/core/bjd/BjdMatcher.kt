@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * 위경도 → 법정동(法定洞) 매칭
  *
  * CSV 데이터 출처: 국토교통부_전국 법정동 공공데이터
- * CSV 재생성: ./gradlew :core:bjd-matcher:generateBjdCsv
+ * CSV 재생성: ./gradlew :adapter:bjd:generateBjdCsv
  */
 object BjdMatcher {
 

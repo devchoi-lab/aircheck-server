@@ -17,7 +17,7 @@ dependencies {
 /**
  * 법정동(法定洞) 위경도 매핑 CSV 재생성 task
  *
- * 실행: ./gradlew :core:bjd-matcher:generateBjdCsv
+ * 실행: ./gradlew :adapter:bjd:generateBjdCsv
  *
  * 사전 조건: local.properties에 kakao.api.key 설정 필요
  *   kakao.api.key=<Kakao REST API 키>
@@ -31,7 +31,7 @@ dependencies {
  * 생성 후 결과를 검수하고 커밋할 것.
  */
 tasks.register<Exec>("generateBjdCsv") {
-    group = "bjd-matcher"
+    group = "bjd"
     description = "법정동 위경도 매핑 CSV 생성"
 
     val localProps = Properties()

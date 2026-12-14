@@ -4,11 +4,13 @@ rootProject.name = "aircheck-server"
 
 // Core modules
 include(":core:domain")              // Port 인터페이스, 도메인 모델, UseCase
-include(":core:airkorea-adapter")    // 에어코리아 API (대기질)
-include(":core:kma-adapter")         // 기상청 API (초단기/단기예보)
-include(":core:persistence-adapter") // JPA + MariaDB
-include(":core:bjd-matcher")         // 좌표 → 법정동 매칭
 include(":core:firebase-adapter")    // Firebase App Check 필터
+
+// Adapter modules (domain의 Port를 구현해 바깥과 잇는다)
+include(":adapter:airkorea")         // 에어코리아 API (대기질)
+include(":adapter:kma")              // 기상청 API (초단기/단기예보)
+include(":adapter:persistence")      // JPA + MariaDB
+include(":adapter:bjd")              // 좌표 → 법정동 매칭
 
 // Feature modules (REST API)
 include(":feature:weather")          // 날씨/대기질

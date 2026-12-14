@@ -36,10 +36,10 @@ extra["testcontainers.version"] = libs.versions.testcontainers.get()
 dependencies {
     // Core modules
     implementation(project(":core:domain"))
-    implementation(project(":core:airkorea-adapter"))
-    implementation(project(":core:bjd-matcher"))
-    implementation(project(":core:kma-adapter"))
-    implementation(project(":core:persistence-adapter"))
+    implementation(project(":adapter:airkorea"))
+    implementation(project(":adapter:bjd"))
+    implementation(project(":adapter:kma"))
+    implementation(project(":adapter:persistence"))
     implementation(project(":core:firebase-adapter"))
     
     // Feature modules

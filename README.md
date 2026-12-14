@@ -28,18 +28,18 @@
 
 의존 방향은 `→`로 쓴다 (왼쪽이 오른쪽을 사용한다).
 
-- `:app` → 모든 `:feature:*`, `:core:*` (부트스트랩, 빈 조립)
+- `:app` → 모든 `:feature:*`, `:adapter:*`, `:core:*` (부트스트랩, 빈 조립)
 - `:feature:weather`, `:feature:app-version`, `:feature:admin` → `:core:domain`
-- `:core:kma-adapter`, `:core:airkorea-adapter`, `:core:firebase-adapter`, `:core:persistence-adapter`, `:core:bjd-matcher` → `:core:domain`
-- `:core:kma-adapter` → `:util:kma-region`
+- `:adapter:kma`, `:adapter:airkorea`, `:adapter:persistence`, `:adapter:bjd` → `:core:domain`
+- `:adapter:kma` → `:util:kma-region`
 - `:core:domain` → `:util:logging`
-- `:core:kma-adapter`, `:core:airkorea-adapter` → `:infra:redis-cache`
+- `:adapter:kma`, `:adapter:airkorea` → `:infra:redis-cache`
 
 핵심 규칙:
-- `:app`을 뺀 모든 모듈은 다른 `:core`/`:feature` 모듈을 쓰지 않고 `:core:domain`(Port 인터페이스, 도메인 모델, UseCase)만 바라본다.
+- `:app`을 뺀 모든 모듈은 다른 `:adapter`/`:feature` 모듈을 쓰지 않고 `:core:domain`(Port 인터페이스, 도메인 모델, UseCase)만 바라본다.
 - 어댑터끼리, feature끼리는 서로 의존하지 않는다.
 - `:util:*`는 프레임워크 없는 순수 유틸이라 domain도 쓸 수 있다. Spring에 기대는 공용 부품은 `:infra:*`에 두고 어댑터만 쓴다.
-- 어댑터는 `:core:domain`의 Port를 구현하고, feature는 UseCase를 호출한다. 둘을 이어 붙이는 곳은 `:app`뿐이다.
+- `:adapter:*`는 `:core:domain`의 Port를 구현하고, feature는 UseCase를 호출한다. 둘을 이어 붙이는 곳은 `:app`뿐이다.
 
 ---
 
