@@ -4,9 +4,6 @@ plugins {
 }
 
 dependencies {
-    // Internal modules
-    implementation(project(":core:domain"))
-    
     // Spring
     implementation(libs.spring.context)
     implementation(libs.spring.web)

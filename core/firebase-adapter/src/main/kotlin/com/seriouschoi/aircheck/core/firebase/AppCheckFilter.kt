@@ -4,7 +4,6 @@ import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.interfaces.DecodedJWT
-import com.seriouschoi.aircheck.core.domain.port.ServiceConfigPort
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -21,13 +20,12 @@ import java.util.concurrent.TimeUnit
  * 
  * - JWKS에서 공개키를 가져와 JWT 서명 검증
  * - issuer, audience, 만료시간 확인
- * - DB 설정 또는 환경변수로 활성화 제어
+ * - 활성화 여부는 배포 설정(appcheck.enabled)으로만 정한다 (dev false, prod true)
  */
 @Component
 class AppCheckFilter(
-    private val configPort: ServiceConfigPort,
     @Value("\${appcheck.enabled:false}")
-    private val enabledDefault: Boolean,
+    private val isEnabled: Boolean,
     @Value("\${firebase.project-id:}")
     private val projectId: String,
     @Value("\${firebase.project-number:}")
@@ -35,7 +33,6 @@ class AppCheckFilter(
 ) : OncePerRequestFilter() {
     
     companion object {
-        private const val CONFIG_KEY_APPCHECK_ENABLED = "appcheck_enabled"
         private const val HEADER_APP_CHECK = "X-Firebase-AppCheck"
         private const val JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks"
         private const val ISSUER_PREFIX = "https://firebaseappcheck.googleapis.com/"
@@ -47,20 +44,6 @@ class AppCheckFilter(
         )
     }
     
-    /**
-     * App Check 활성화 여부 (DB 우선, 없으면 환경변수)
-     */
-    private val isEnabled: Boolean
-        get() {
-            return try {
-                configPort.get(CONFIG_KEY_APPCHECK_ENABLED)
-                    ?.toBooleanStrictOrNull() ?: enabledDefault
-            } catch (e: Exception) {
-                log.warn("[AppCheck] DB 조회 실패, 기본값 사용: {}", enabledDefault)
-                enabledDefault
-            }
-        }
-
     private val log = LoggerFactory.getLogger(javaClass)
     
     // JWKS Provider (캐싱 + 자동 갱신)
@@ -70,7 +53,7 @@ class AppCheckFilter(
         .build()
     
     init {
-        log.info("[AppCheck] 필터 초기화 (defaultEnabled={}, projectNumber={})", enabledDefault, projectNumber)
+        log.info("[AppCheck] 필터 초기화 (enabled={}, projectNumber={})", isEnabled, projectNumber)
     }
 
     override fun doFilterInternal(
