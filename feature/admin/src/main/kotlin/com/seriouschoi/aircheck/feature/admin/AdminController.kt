@@ -1,10 +1,13 @@
 package com.seriouschoi.aircheck.feature.admin
 
 import com.seriouschoi.aircheck.core.domain.model.ServiceVersion
-import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.ApiUsageStats
 import com.seriouschoi.aircheck.core.domain.port.HourlyStats
+import com.seriouschoi.aircheck.core.domain.usecase.CleanupApiCallLogsUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.GetApiUsageStatsUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.GetHourlyApiUsageUseCase
 import com.seriouschoi.aircheck.core.domain.usecase.GetServiceVersionUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.GetTodayApiUsageUseCase
 import com.seriouschoi.aircheck.core.domain.usecase.UpdateServiceVersionUseCase
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.format.annotation.DateTimeFormat
@@ -16,7 +19,10 @@ import java.time.LocalDate
 @RestController
 @RequestMapping("/admin")
 class AdminController(
-    private val apiUsagePort: ApiUsagePort,
+    private val getTodayApiUsageUseCase: GetTodayApiUsageUseCase,
+    private val getApiUsageStatsUseCase: GetApiUsageStatsUseCase,
+    private val getHourlyApiUsageUseCase: GetHourlyApiUsageUseCase,
+    private val cleanupApiCallLogsUseCase: CleanupApiCallLogsUseCase,
     private val getServiceVersionUseCase: GetServiceVersionUseCase,
     private val updateServiceVersionUseCase: UpdateServiceVersionUseCase,
     @Value("\${admin.api-key}") private val adminApiKey: String
@@ -36,7 +42,7 @@ class AdminController(
         @RequestHeader("X-Admin-Key") apiKey: String?
     ): ApiUsageResponse {
         validateApiKey(apiKey)
-        val stats = apiUsagePort.getTodayStats()
+        val stats = getTodayApiUsageUseCase.execute()
         return ApiUsageResponse(
             date = LocalDate.now(),
             stats = stats,
@@ -56,7 +62,7 @@ class AdminController(
         endDate: LocalDate
     ): List<ApiUsageStats> {
         validateApiKey(apiKey)
-        return apiUsagePort.getStats(startDate, endDate)
+        return getApiUsageStatsUseCase.execute(startDate, endDate)
     }
     
     /**
@@ -67,7 +73,7 @@ class AdminController(
         @RequestHeader("X-Admin-Key") apiKey: String?
     ): Map<String, RemainingCalls> {
         validateApiKey(apiKey)
-        val stats = apiUsagePort.getTodayStats()
+        val stats = getTodayApiUsageUseCase.execute()
         
         return API_LIMITS.mapValues { (apiType, limit) ->
             val used = stats.find { it.apiType == apiType }?.callCount ?: 0
@@ -90,7 +96,7 @@ class AdminController(
         date: LocalDate?
     ): List<HourlyStats> {
         validateApiKey(apiKey)
-        return apiUsagePort.getHourlyStats(date ?: LocalDate.now())
+        return getHourlyApiUsageUseCase.execute(date ?: LocalDate.now())
     }
     
     /**
@@ -102,7 +108,7 @@ class AdminController(
         @RequestParam(defaultValue = "30") retentionDays: Int
     ): Map<String, Any> {
         validateApiKey(apiKey)
-        val deleted = apiUsagePort.cleanupOldLogs(retentionDays)
+        val deleted = cleanupApiCallLogsUseCase.execute(retentionDays)
         return mapOf(
             "deletedCount" to deleted,
             "retentionDays" to retentionDays
