@@ -4,7 +4,6 @@ rootProject.name = "aircheck-server"
 
 // Core modules
 include(":core:domain")              // Port 인터페이스, 도메인 모델, UseCase
-include(":core:firebase-adapter")    // Firebase App Check 필터
 
 // Adapter modules (domain의 Port를 구현해 바깥과 잇는다)
 include(":adapter:airkorea")         // 에어코리아 API (대기질)
@@ -21,8 +20,9 @@ include(":feature:admin")            // 관리자 API (사용량, 버전)
 include(":util:kma-region")          // 기상청 예보구역 코드 매핑
 include(":util:logging")             // 로깅 확장 (에러 ID 부여)
 
-// Infra modules (Spring 등 프레임워크에 기대는 어댑터 공용 부품. domain은 의존하지 않는다)
+// Infra modules (Spring 등 프레임워크에 기대는 기술 부품. domain은 의존하지 않는다)
 include(":infra:redis-cache")        // 원본 API 응답 Redis 캐시 (조회 → 없으면 로드 → 저장)
+include(":infra:app-check")          // Firebase App Check 필터
 
 // App (composition root) — Spring Boot 진입점, 설정, 빈 조립
 include(":app")

@@ -40,7 +40,7 @@ dependencies {
     implementation(project(":adapter:bjd"))
     implementation(project(":adapter:kma"))
     implementation(project(":adapter:persistence"))
-    implementation(project(":core:firebase-adapter"))
+    implementation(project(":infra:app-check"))
     
     // Feature modules
     implementation(project(":feature:weather"))
