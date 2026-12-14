@@ -4,7 +4,8 @@ import com.seriouschoi.aircheck.core.domain.model.ServiceVersion
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.ApiUsageStats
 import com.seriouschoi.aircheck.core.domain.port.HourlyStats
-import com.seriouschoi.aircheck.core.domain.port.ServiceVersionUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.GetServiceVersionUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.UpdateServiceVersionUseCase
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
@@ -16,7 +17,8 @@ import java.time.LocalDate
 @RequestMapping("/admin")
 class AdminController(
     private val apiUsagePort: ApiUsagePort,
-    private val serviceVersionUseCase: ServiceVersionUseCase,
+    private val getServiceVersionUseCase: GetServiceVersionUseCase,
+    private val updateServiceVersionUseCase: UpdateServiceVersionUseCase,
     @Value("\${admin.api-key}") private val adminApiKey: String
 ) {
     
@@ -120,7 +122,7 @@ class AdminController(
         @PathVariable osType: String
     ): ServiceVersion? {
         validateApiKey(apiKey)
-        return serviceVersionUseCase.getServiceVersion(osType)
+        return getServiceVersionUseCase.execute(osType)
     }
     
     /**
@@ -132,7 +134,7 @@ class AdminController(
         @RequestBody request: ServiceVersionRequest
     ): ServiceVersion {
         validateApiKey(apiKey)
-        return serviceVersionUseCase.updateServiceVersion(
+        return updateServiceVersionUseCase.execute(
             osType = request.osType,
             minVersionCode = request.minVersionCode,
             updateUrl = request.updateUrl

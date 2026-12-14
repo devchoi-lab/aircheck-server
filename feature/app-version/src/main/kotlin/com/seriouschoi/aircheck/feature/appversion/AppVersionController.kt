@@ -1,6 +1,6 @@
 package com.seriouschoi.aircheck.feature.appversion
 
-import com.seriouschoi.aircheck.core.domain.port.ServiceVersionUseCase
+import com.seriouschoi.aircheck.core.domain.usecase.CheckAppVersionUseCase
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1/app")
 class AppVersionController(
-    private val serviceVersionUseCase: ServiceVersionUseCase
+    private val checkAppVersionUseCase: CheckAppVersionUseCase
 ) {
 
     /**
@@ -28,7 +28,7 @@ class AppVersionController(
         @RequestParam osType: String,
         @RequestParam versionCode: Int
     ): ResponseEntity<VersionCheckResponse> {
-        val result = serviceVersionUseCase.checkVersion(osType, versionCode)
+        val result = checkAppVersionUseCase.execute(osType, versionCode)
         return ResponseEntity.ok(
             VersionCheckResponse(
                 needUpdate = result.needUpdate,
