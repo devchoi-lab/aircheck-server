@@ -1,13 +1,13 @@
 package com.seriouschoi.aircheck.scheduler
 
-import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
+import com.seriouschoi.aircheck.core.domain.usecase.CleanupApiCallLogsUseCase
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 @Component
 class LogCleanupScheduler(
-    private val apiUsagePort: ApiUsagePort
+    private val cleanupApiCallLogsUseCase: CleanupApiCallLogsUseCase
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     
@@ -23,7 +23,7 @@ class LogCleanupScheduler(
         log.info("API 로그 정리 시작 (보관 기간: ${RETENTION_DAYS}일)")
         
         try {
-            val deletedCount = apiUsagePort.cleanupOldLogs(RETENTION_DAYS)
+            val deletedCount = cleanupApiCallLogsUseCase.execute(RETENTION_DAYS)
             log.info("API 로그 정리 완료: ${deletedCount}건 삭제")
         } catch (e: Exception) {
             log.error("API 로그 정리 실패: ${e.message}", e)
