@@ -1,4 +1,4 @@
-package com.seriouschoi.aircheck.util.rediscache
+package com.seriouschoi.aircheck.infra.rediscache
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper

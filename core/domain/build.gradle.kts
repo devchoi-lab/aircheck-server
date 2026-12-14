@@ -3,9 +3,9 @@ plugins {
 }
 
 dependencies {
-    // OpenAPI(Swagger) 의존은 두지 않는다. domain은 바깥(API 문서)을 모르게 둔다 (#184, #193).
-    // 응답으로 나가는 도메인 모델도 @Schema 없이 이름·타입만 문서에 나온다.
-    // 설명이 꼭 필요하면 feature 쪽에 응답 DTO를 두고 거기에 붙인다.
+    // domain 의존 규칙: 바깥 라이브러리 버전이 바뀌어도 흔들리지 않게 순수 Java·Kotlin 위주로 둔다.
+    // - 허용: 언어 확장·표준 명세(kotlinx-coroutines, jakarta.inject), 프레임워크 없는 util:*
+    // - 금지: Spring, Jackson, JPA, Swagger, infra:* 등. 문서 설명은 feature 쪽 DTO에 붙인다 (#184, #198)
 
     // DI 표준 어노테이션 (Jakarta EE / JSR-330) — Spring 비의존
     compileOnly(libs.jakarta.inject.api)

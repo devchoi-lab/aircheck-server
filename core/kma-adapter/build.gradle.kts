@@ -7,7 +7,7 @@ plugins {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":util:kma-region"))
-    implementation(project(":util:redis-cache"))
+    implementation(project(":infra:redis-cache"))
 
     // Spring
     implementation(libs.spring.boot.starter.web)
