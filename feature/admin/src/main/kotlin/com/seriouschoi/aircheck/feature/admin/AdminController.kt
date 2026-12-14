@@ -4,7 +4,6 @@ import com.seriouschoi.aircheck.core.domain.model.ServiceVersion
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.core.domain.port.ApiUsageStats
 import com.seriouschoi.aircheck.core.domain.port.HourlyStats
-import com.seriouschoi.aircheck.core.domain.port.ServiceConfigUseCase
 import com.seriouschoi.aircheck.core.domain.port.ServiceVersionUseCase
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.format.annotation.DateTimeFormat
@@ -18,7 +17,6 @@ import java.time.LocalDate
 class AdminController(
     private val apiUsagePort: ApiUsagePort,
     private val serviceVersionUseCase: ServiceVersionUseCase,
-    private val serviceConfigUseCase: ServiceConfigUseCase,
     @Value("\${admin.api-key}") private val adminApiKey: String
 ) {
     
@@ -141,36 +139,6 @@ class AdminController(
         )
     }
     
-    // ─────────────────────────────────────────────────────────────────────────
-    // App Check Management
-    // ─────────────────────────────────────────────────────────────────────────
-    
-    /**
-     * App Check 상태 조회
-     */
-    @GetMapping("/appcheck/status")
-    fun getAppCheckStatus(
-        @RequestHeader("X-Admin-Key") apiKey: String?
-    ): AppCheckStatusResponse {
-        validateApiKey(apiKey)
-        return AppCheckStatusResponse(
-            enabled = serviceConfigUseCase.isAppCheckEnabled()
-        )
-    }
-    
-    /**
-     * App Check 활성화/비활성화
-     */
-    @PostMapping("/appcheck/toggle")
-    fun toggleAppCheck(
-        @RequestHeader("X-Admin-Key") apiKey: String?,
-        @RequestBody request: AppCheckToggleRequest
-    ): AppCheckStatusResponse {
-        validateApiKey(apiKey)
-        serviceConfigUseCase.setAppCheckEnabled(request.enabled)
-        return AppCheckStatusResponse(enabled = request.enabled)
-    }
-    
     companion object {
         val API_LIMITS = mapOf(
             "OPEN_METEO" to 10_000L,
@@ -182,14 +150,6 @@ class AdminController(
         )
     }
 }
-
-data class AppCheckStatusResponse(
-    val enabled: Boolean
-)
-
-data class AppCheckToggleRequest(
-    val enabled: Boolean
-)
 
 data class ServiceVersionRequest(
     val osType: String,
