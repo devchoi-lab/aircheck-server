@@ -18,7 +18,7 @@ enum class AirPollutant {
 /**
  * 가장 나쁜 대기질 등급과 그 등급을 낸 물질.
  *
- * @param grade 에어코리아 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨)
+ * @param grade 에어코리아 1시간 등급 (1~4). 표시 이름은 [AirQuality] 참고
  */
 data class WorstAirGrade(
     val grade: Int,
