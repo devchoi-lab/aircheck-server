@@ -51,10 +51,12 @@ class WeatherSummaryApiIntegrationTest(
         val worst = body.path("airQuality").path("worst")
         assertEquals(2, worst.path("grade").asInt())
         assertEquals("PM25", worst.path("pollutant").asText())
+
         val ozone = body.path("airQuality").path("measurements")
             .single { it.path("pollutant").asText() == "O3" }
         assertEquals(0.030, ozone.path("value").asDouble())
         assertEquals(2, ozone.path("grade").asInt())
+
         assertEquals(0, body.path("errors").size())
     }
 

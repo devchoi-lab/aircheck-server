@@ -1,7 +1,6 @@
 package com.seriouschoi.aircheck.core.domain.model.weather
 
 import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurement
-import com.seriouschoi.aircheck.core.domain.model.air.WorstAirGrade
 import com.seriouschoi.aircheck.core.domain.model.error.DataError
 import java.time.Instant
 import java.time.LocalDate
@@ -52,11 +51,11 @@ data class WeatherSummary(
      * 물질마다 값을 가져온 측정소가 다를 수 있지만 요약에는 담지 않는다.
      * 측정소가 필요하면 GET /api/v1/weather/air를 쓴다.
      *
-     * @param worst 가장 나쁜 등급과 그 물질. 등급이 하나도 없으면 null
+     * @param worst 등급이 가장 나쁜 물질. 등급이 하나도 없으면 null
      * @param measurements 물질별 농도와 등급. 값이 없는 물질도 항상 모두 담는다
      */
     data class Air(
-        val worst: WorstAirGrade?,
+        val worst: AirMeasurement?,
         val measurements: List<AirMeasurement>
     )
 

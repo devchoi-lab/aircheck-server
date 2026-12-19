@@ -8,7 +8,6 @@ import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
 import com.seriouschoi.aircheck.core.domain.model.kma.PrecipitationType
 import com.seriouschoi.aircheck.core.domain.model.kma.SkyCondition
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
-import com.seriouschoi.aircheck.core.domain.model.air.WorstAirGrade
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcstDay
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
@@ -172,7 +171,10 @@ class GetWeatherSummaryUseCaseTest {
             air = Result.success(airQuality(pm10Grade = 3, pm25Grade = 2, o3Grade = 3))
         ).execute(LAT, LNG, NOW).getOrThrow()
 
-        assertEquals(WorstAirGrade(3, AirPollutant.PM10), result.airQuality?.worst)
+        assertEquals(
+            AirMeasurement(AirPollutant.PM10, value = 50.0, grade = 3),
+            result.airQuality?.worst
+        )
     }
 
     @Test
