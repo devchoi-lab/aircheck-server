@@ -96,6 +96,20 @@ internal data class AirKoreaItemDto(
      */
     val pm25Flag: String? = null,
 
+    // ── 통합지수 ──────────────────────────────────────────────────────────────
+    /**
+     * 통합대기환경수치 (CAI, Comprehensive Air-quality Index. khai = Korea Haze Air Index)
+     * 모든 오염물질을 종합한 대기질 수치. 예: "75"
+     * 등급 범위: 0~50(좋음), 51~100(보통), 101~250(나쁨), 251~(매우나쁨)
+     * 파싱: toIntOrNull()
+     */
+    val khaiValue: String = "-",
+    /**
+     * 통합대기환경지수 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨)
+     * khaiValue를 등급으로 변환한 값. 파싱: toIntOrNull()
+     */
+    val khaiGrade: String = "-",
+
     // ── 가스류 ────────────────────────────────────────────────────────────────
     /** 아황산가스 농도 (ppm, ver≥1.5부터 소수점 4자리). 파싱: toDoubleOrNull() */
     val so2Value: String = "-",
