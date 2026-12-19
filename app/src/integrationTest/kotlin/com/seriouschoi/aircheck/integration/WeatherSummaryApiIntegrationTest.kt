@@ -48,8 +48,15 @@ class WeatherSummaryApiIntegrationTest(
         assertEquals(24.0, today.path("maxTemperature").asDouble())
 
         // 가짜 응답은 초미세먼지·미세먼지·오존이 모두 보통(2) → 더 유독한 초미세먼지
-        assertEquals(2, body.path("airQuality").path("grade").asInt())
-        assertEquals("PM25", body.path("airQuality").path("pollutant").asText())
+        val worst = body.path("airQuality").path("worst")
+        assertEquals(2, worst.path("grade").asInt())
+        assertEquals("PM25", worst.path("pollutant").asText())
+
+        val ozone = body.path("airQuality").path("measurements")
+            .single { it.path("pollutant").asText() == "O3" }
+        assertEquals(0.030, ozone.path("value").asDouble())
+        assertEquals(2, ozone.path("grade").asInt())
+
         assertEquals(0, body.path("errors").size())
     }
 
