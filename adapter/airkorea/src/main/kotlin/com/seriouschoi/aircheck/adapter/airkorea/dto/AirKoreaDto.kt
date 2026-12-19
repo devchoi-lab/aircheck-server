@@ -60,7 +60,7 @@ internal data class AirKoreaItemDto(
     val pm10Value24: String = "-",
     /**
      * PM10 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). ver≥1.3.
-     * pm10Value(1시간 농도)와 시간 기준이 일치. → AirQuality.pm10Grade로 전달.
+     * pm10Value(1시간 농도)와 시간 기준이 일치. → AirQuality.pm10.grade로 전달.
      * 파싱: toIntOrNull()
      */
     val pm10Grade1h: String = "-",
@@ -68,7 +68,7 @@ internal data class AirKoreaItemDto(
      * PM10 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애
      * 값이 있으면 해당 시간대 측정값 신뢰 불가.
-     * → AirQuality.pm10Flag(AirMeasurementStatus)로 전달.
+     * → AirQuality.pm10.status(AirMeasurementStatus)로 전달.
      */
     val pm10Flag: String? = null,
 
@@ -84,7 +84,7 @@ internal data class AirKoreaItemDto(
     val pm25Value24: String = "-",
     /**
      * PM2.5 1시간 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). ver≥1.3.
-     * pm25Value(1시간 농도)와 시간 기준이 일치. → AirQuality.pm25Grade로 전달.
+     * pm25Value(1시간 농도)와 시간 기준이 일치. → AirQuality.pm25.grade로 전달.
      * 파싱: toIntOrNull()
      */
     val pm25Grade1h: String = "-",
@@ -92,7 +92,7 @@ internal data class AirKoreaItemDto(
      * PM2.5 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애
      * 값이 있으면 해당 시간대 측정값 신뢰 불가.
-     * → AirQuality.pm25Flag(AirMeasurementStatus)로 전달.
+     * → AirQuality.pm25.status(AirMeasurementStatus)로 전달.
      */
     val pm25Flag: String? = null,
 
@@ -113,45 +113,45 @@ internal data class AirKoreaItemDto(
     // ── 가스류 ────────────────────────────────────────────────────────────────
     /** 아황산가스 농도 (ppm, ver≥1.5부터 소수점 4자리). 파싱: toDoubleOrNull() */
     val so2Value: String = "-",
-    /** 아황산가스 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.so2Grade로 전달. 파싱: toIntOrNull() */
+    /** 아황산가스 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.so2.grade로 전달. 파싱: toIntOrNull() */
     val so2Grade: String = "-",
     /**
      * 아황산가스 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
-     * → AirQuality.so2Flag(AirMeasurementStatus)로 전달.
+     * → AirQuality.so2.status(AirMeasurementStatus)로 전달.
      */
     val so2Flag: String? = null,
 
     /** 일산화탄소 농도 (ppm, ver≥1.5부터 소수점 2자리). 파싱: toDoubleOrNull() */
     val coValue: String = "-",
-    /** 일산화탄소 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.coGrade로 전달. 파싱: toIntOrNull() */
+    /** 일산화탄소 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.co.grade로 전달. 파싱: toIntOrNull() */
     val coGrade: String = "-",
     /**
      * 일산화탄소 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
-     * → AirQuality.coFlag(AirMeasurementStatus)로 전달.
+     * → AirQuality.co.status(AirMeasurementStatus)로 전달.
      */
     val coFlag: String? = null,
 
     /** 오존 농도 (ppm, ver≥1.5부터 소수점 4자리). 파싱: toDoubleOrNull() */
     val o3Value: String = "-",
-    /** 오존 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.o3Grade로 전달. 파싱: toIntOrNull() */
+    /** 오존 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.o3.grade로 전달. 파싱: toIntOrNull() */
     val o3Grade: String = "-",
     /**
      * 오존 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
-     * → AirQuality.o3Flag(AirMeasurementStatus)로 전달.
+     * → AirQuality.o3.status(AirMeasurementStatus)로 전달.
      */
     val o3Flag: String? = null,
 
     /** 이산화질소 농도 (ppm, ver≥1.5부터 소수점 4자리). 파싱: toDoubleOrNull() */
     val no2Value: String = "-",
-    /** 이산화질소 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.no2Grade로 전달. 파싱: toIntOrNull() */
+    /** 이산화질소 등급 (1:좋음 / 2:보통 / 3:나쁨 / 4:매우나쁨). → AirQuality.no2.grade로 전달. 파싱: toIntOrNull() */
     val no2Grade: String = "-",
     /**
      * 이산화질소 측정기기 상태 플래그. null이면 정상.
      * 가능한 값: 점검및교정 / 장비점검 / 자료이상 / 통신장애.
-     * → AirQuality.no2Flag(AirMeasurementStatus)로 전달.
+     * → AirQuality.no2.status(AirMeasurementStatus)로 전달.
      */
     val no2Flag: String? = null
 )

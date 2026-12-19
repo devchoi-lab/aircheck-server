@@ -1,7 +1,9 @@
 package com.seriouschoi.aircheck.config
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurementStatus
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.PollutantData
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -32,18 +34,18 @@ class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
     @Test
     fun `AirQuality dataTime은 UTC ISO 8601 문자열이다`() {
         val response = AirQuality(
-            stationName = "중구",
-            sidoName = "서울",
-            dataTime = Instant.parse("2026-03-20T00:00:00Z"),
-            pm10 = 45,
-            pm10Station = "중구",
-            pm25 = 23,
-            pm25Station = "중구"
+            pm10 = PollutantData(
+                value = 45.0,
+                station = "중구",
+                grade = 2,
+                status = AirMeasurementStatus.NORMAL,
+                dataTime = Instant.parse("2026-03-20T00:00:00Z")
+            )
         )
 
         val node = objectMapper.readTree(objectMapper.writeValueAsString(response))
 
-        assertEquals("2026-03-20T00:00:00Z", node["dataTime"].asText())
+        assertEquals("2026-03-20T00:00:00Z", node["pm10"]["dataTime"].asText())
     }
 
     @Test

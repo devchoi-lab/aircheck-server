@@ -7,6 +7,7 @@ import com.seriouschoi.aircheck.adapter.airkorea.dto.AirKoreaItemDto
 import com.seriouschoi.aircheck.adapter.airkorea.dto.toAirMeasurementStatus
 import com.seriouschoi.aircheck.adapter.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.PollutantData
 import com.seriouschoi.aircheck.core.domain.port.ApiUsagePort
 import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import kotlinx.serialization.json.Json
@@ -46,9 +47,7 @@ class AirQualityReader(
     }
 
     /**
-     * 물질마다 값이 있는 가장 가까운 측정소의 농도·등급·상태로 공기질을 만든다. (#211)
-     *
-     * 주변에도 값이 없는 물질은 농도·등급이 null이다.
+     * 물질마다 값이 있는 가장 가까운 측정소의 측정값으로 공기질을 만든다. (#211)
      *
      * @param nearbyStations 가까운 순 측정소 목록. 비어 있으면 안 된다.
      * @return 모든 측정소에 어떤 물질의 값도 없으면 null
@@ -61,61 +60,62 @@ class AirQualityReader(
             lazy { fetchRawData(station)?.let { StationData(station, it) } }
         }
 
-        val pm10: StationData? = measured.nearestWith { it.pm10Value.toIntOrNull() }
-        val pm25: StationData? = measured.nearestWith { it.pm25Value.toIntOrNull() }
-        val so2: StationData? = measured.nearestWith { it.so2Value.toDoubleOrNull() }
-        val co: StationData? = measured.nearestWith { it.coValue.toDoubleOrNull() }
-        val o3: StationData? = measured.nearestWith { it.o3Value.toDoubleOrNull() }
-        val no2: StationData? = measured.nearestWith { it.no2Value.toDoubleOrNull() }
-
-        val used: List<StationData> = listOfNotNull(pm10, pm25, so2, co, o3, no2)
-        if (used.isEmpty()) return null
-
-        val (nearestStation, nearestInfo) = nearbyStations.first()
-        return AirQuality(
-            stationName = nearestStation,
-            sidoName = nearestInfo.sidoName,
-            // 측정소마다 시각이 다를 수 있어, 실제보다 최신으로 보이지 않게 가장 오래된 시각을 쓴다.
-            dataTime = used.minOf { it.data.dataTime.kstToInstant() },
-
-            // 앱이 측정소 이름에 null을 받지 못해, 값이 없으면 가장 가까운 측정소 이름을 넣는다.
-            pm10 = pm10?.data?.pm10Value?.toIntOrNull(),
-            pm10Station = pm10?.station ?: nearestStation,
-            pm10Grade = pm10?.data?.pm10Grade1h?.toIntOrNull(),
-            pm10Flag = pm10?.data?.pm10Flag.toAirMeasurementStatus(),
-
-            pm25 = pm25?.data?.pm25Value?.toIntOrNull(),
-            pm25Station = pm25?.station ?: nearestStation,
-            pm25Grade = pm25?.data?.pm25Grade1h?.toIntOrNull(),
-            pm25Flag = pm25?.data?.pm25Flag.toAirMeasurementStatus(),
-
-            so2 = so2?.data?.so2Value?.toDoubleOrNull(),
-            so2Grade = so2?.data?.so2Grade?.toIntOrNull(),
-            so2Flag = so2?.data?.so2Flag.toAirMeasurementStatus(),
-
-            co = co?.data?.coValue?.toDoubleOrNull(),
-            coGrade = co?.data?.coGrade?.toIntOrNull(),
-            coFlag = co?.data?.coFlag.toAirMeasurementStatus(),
-
-            o3 = o3?.data?.o3Value?.toDoubleOrNull(),
-            o3Grade = o3?.data?.o3Grade?.toIntOrNull(),
-            o3Flag = o3?.data?.o3Flag.toAirMeasurementStatus(),
-
-            no2 = no2?.data?.no2Value?.toDoubleOrNull(),
-            no2Grade = no2?.data?.no2Grade?.toIntOrNull(),
-            no2Flag = no2?.data?.no2Flag.toAirMeasurementStatus()
+        val airQuality = AirQuality(
+            pm10 = measured.nearest(
+                value = AirKoreaItemDto::pm10Value,
+                grade = AirKoreaItemDto::pm10Grade1h,
+                flag = AirKoreaItemDto::pm10Flag
+            ),
+            pm25 = measured.nearest(
+                value = AirKoreaItemDto::pm25Value,
+                grade = AirKoreaItemDto::pm25Grade1h,
+                flag = AirKoreaItemDto::pm25Flag
+            ),
+            so2 = measured.nearest(
+                value = AirKoreaItemDto::so2Value,
+                grade = AirKoreaItemDto::so2Grade,
+                flag = AirKoreaItemDto::so2Flag
+            ),
+            co = measured.nearest(
+                value = AirKoreaItemDto::coValue,
+                grade = AirKoreaItemDto::coGrade,
+                flag = AirKoreaItemDto::coFlag
+            ),
+            o3 = measured.nearest(
+                value = AirKoreaItemDto::o3Value,
+                grade = AirKoreaItemDto::o3Grade,
+                flag = AirKoreaItemDto::o3Flag
+            ),
+            no2 = measured.nearest(
+                value = AirKoreaItemDto::no2Value,
+                grade = AirKoreaItemDto::no2Grade,
+                flag = AirKoreaItemDto::no2Flag
+            )
         )
+        return airQuality.takeIf { it != AirQuality() }
     }
 
-    /** 측정소와 그 측정소의 측정값 */
-    private data class StationData(val station: String, val data: AirKoreaItemDto)
+    /** 측정소와 그 측정소의 에어코리아 응답 */
+    private data class StationData(val station: String, val item: AirKoreaItemDto)
 
-    /** [value]가 있는 가장 가까운 측정소. 없으면 null */
-    private fun List<Lazy<StationData?>>.nearestWith(
-        value: (AirKoreaItemDto) -> Number?
-    ): StationData? =
+    /** [value]가 있는 가장 가까운 측정소의 측정값. 없으면 null */
+    private fun List<Lazy<StationData?>>.nearest(
+        value: (AirKoreaItemDto) -> String,
+        grade: (AirKoreaItemDto) -> String,
+        flag: (AirKoreaItemDto) -> String?
+    ): PollutantData? =
         firstNotNullOfOrNull { measured ->
-            measured.value?.takeIf { value(it.data) != null }
+            measured.value?.let { (station, item) ->
+                value(item).toDoubleOrNull()?.let {
+                    PollutantData(
+                        value = it,
+                        station = station,
+                        grade = grade(item).toIntOrNull(),
+                        status = flag(item).toAirMeasurementStatus(),
+                        dataTime = item.dataTime.kstToInstant()
+                    )
+                }
+            }
         }
 
     /**

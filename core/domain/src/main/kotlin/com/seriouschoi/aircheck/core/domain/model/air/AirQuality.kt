@@ -5,7 +5,7 @@ import java.time.Instant
 /**
  * 대기질 (GET /api/v1/weather/air 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다)
  *
- * 농도와 에어코리아 1시간 등급(1~4)을 담는다.
+ * 물질별 농도와 에어코리아 1시간 등급(1~4)을 담는다.
  *
  * 등급 표시 이름 (#206). 값과 경계는 에어코리아 그대로, 이름만 앱에서 바꿔 보여 준다.
  * 근거는 에어코리아 등급별 건강 영향 설명이다. 2등급부터 영향이 생길 수 있다고 되어 있어,
@@ -23,51 +23,38 @@ import java.time.Instant
  *   여기 등급은 1시간 등급이라 같은 경계를 1시간 농도에 댄 값이다
  * - WHO 2021 대기질 지침은 실시간 등급용이 아니라 쓰지 않는다 (#206)
  *
- * 물질마다 값이 있는 가장 가까운 측정소의 농도·등급·상태를 쓴다. 물질마다 측정소가 다를 수 있다. (#211)
- * 주변에도 값이 없으면 농도·등급은 null이다.
+ * 물질마다 값이 있는 가장 가까운 측정소의 측정값을 쓴다. (#211)
+ * 그래서 측정소와 측정 시각은 전체가 아니라 물질마다 있다. 주변에도 값이 없는 물질은 null이다.
  *
- * @param stationName 가장 가까운 측정소 이름 (예: 중구)
- * @param sidoName 시도명 (예: 서울)
- * @param dataTime 측정 시각 (UTC). 물질마다 다르면 가장 오래된 시각
- * @param pm10 미세먼지 PM10 농도 (μg/m³)
- * @param pm10Station PM10 값을 가져온 측정소. 값이 없으면 가장 가까운 측정소
- * @param pm25 초미세먼지 PM2.5 농도 (μg/m³)
- * @param pm25Station PM2.5 값을 가져온 측정소. 값이 없으면 가장 가까운 측정소
+ * @param pm10 미세먼지 (μg/m³)
+ * @param pm25 초미세먼지 (μg/m³)
  * @param so2 아황산가스 (ppm)
  * @param co 일산화탄소 (ppm)
  * @param o3 오존 (ppm)
  * @param no2 이산화질소 (ppm)
  */
 data class AirQuality(
-    val stationName: String,
-    val sidoName: String,
-    val dataTime: Instant,
+    val pm10: PollutantData? = null,
+    val pm25: PollutantData? = null,
+    val so2: PollutantData? = null,
+    val co: PollutantData? = null,
+    val o3: PollutantData? = null,
+    val no2: PollutantData? = null
+)
 
-    // 미세먼지
-    val pm10: Int?,
-    val pm10Station: String,
-    val pm10Grade: Int? = null,
-    val pm10Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    val pm25: Int?,
-    val pm25Station: String,
-    val pm25Grade: Int? = null,
-    val pm25Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    // 가스류
-    val so2: Double? = null,
-    val so2Grade: Int? = null,
-    val so2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    val co: Double? = null,
-    val coGrade: Int? = null,
-    val coFlag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    val o3: Double? = null,
-    val o3Grade: Int? = null,
-    val o3Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
-
-    val no2: Double? = null,
-    val no2Grade: Int? = null,
-    val no2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL
+/**
+ * 물질 하나의 측정값. 모두 같은 측정소의 같은 시각 값이다.
+ *
+ * @param value 농도. 단위는 [AirQuality]의 물질별 설명 참고
+ * @param station 측정소 이름 (예: 중구)
+ * @param grade 에어코리아 1시간 등급 (1~4). 없으면 null
+ * @param status 측정자료 상태
+ * @param dataTime 측정 시각 (UTC)
+ */
+data class PollutantData(
+    val value: Double,
+    val station: String,
+    val grade: Int?,
+    val status: AirMeasurementStatus,
+    val dataTime: Instant
 )

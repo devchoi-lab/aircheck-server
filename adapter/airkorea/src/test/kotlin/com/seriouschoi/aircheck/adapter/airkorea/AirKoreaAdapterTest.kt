@@ -7,6 +7,7 @@ import com.seriouschoi.aircheck.adapter.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
 import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurementStatus
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.PollutantData
 import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import io.mockk.every
 import io.mockk.mockk
@@ -40,12 +41,12 @@ class AirKoreaAdapterTest {
         val result = adapter.getAirQuality(37.5, 127.0)
 
         val airQuality = result.getOrThrow()
-        assertEquals("가까운측정소", airQuality.stationName)
-        assertEquals("서울", airQuality.sidoName)
-        assertEquals(45, airQuality.pm10)
-        assertEquals(23, airQuality.pm25)
+        assertEquals(45.0, airQuality.pm10?.value)
+        assertEquals("가까운측정소", airQuality.pm10?.station)
+        assertEquals(23.0, airQuality.pm25?.value)
+        assertEquals("가까운측정소", airQuality.pm25?.station)
         // 측정시각은 KST로 내려오고 UTC로 변환해서 리턴한다. (KST 09:00 = UTC 00:00)
-        assertEquals(Instant.parse("2026-03-20T00:00:00Z"), airQuality.dataTime)
+        assertEquals(Instant.parse("2026-03-20T00:00:00Z"), airQuality.pm10?.dataTime)
     }
 
     @Test
@@ -61,60 +62,20 @@ class AirKoreaAdapterTest {
     }
 
     @Test
-    fun `가장 가까운 측정소에 PM10이 없으면, 그다음 가까운 측정소의 PM10·등급·상태로 채우고 그 측정소를 알려준다`() {
+    fun `가장 가까운 측정소에 없는 물질은, 그다음 가까운 측정소의 측정값으로 채운다`() {
         val adapter = createAdapter(
             "측정소A" to StationInfo(37.5, 127.0, "서울"),
             "측정소B" to StationInfo(37.51, 127.0, "서울"),
             "측정소C" to StationInfo(37.9, 127.0, "서울")
         )
-        stubStation("측정소A", pm10 = "-", pm25 = "23", pm25Grade = "2", pm10Flag = "점검및교정")
-        stubStation("측정소B", pm10 = "50", pm25 = "99", pm10Grade = "3", pm25Grade = "4")
-
-        val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
-
-        assertEquals(50, airQuality.pm10)
-        assertEquals(3, airQuality.pm10Grade)
-        assertEquals(AirMeasurementStatus.NORMAL, airQuality.pm10Flag)
-        assertEquals("측정소B", airQuality.pm10Station)
-        // PM2.5는 가장 가까운 측정소 값을 그대로 쓴다.
-        assertEquals(23, airQuality.pm25)
-        assertEquals(2, airQuality.pm25Grade)
-        assertEquals("측정소A", airQuality.pm25Station)
-        assertEquals("측정소A", airQuality.stationName)
-    }
-
-    @Test
-    fun `가장 가까운 측정소에 PM2_5가 없으면, 그다음 가까운 측정소의 PM2_5·등급·상태로 채우고 그 측정소를 알려준다`() {
-        val adapter = createAdapter(
-            "측정소A" to StationInfo(37.5, 127.0, "서울"),
-            "측정소B" to StationInfo(37.51, 127.0, "서울"),
-            "측정소C" to StationInfo(37.9, 127.0, "서울")
-        )
-        stubStation("측정소A", pm10 = "45", pm25 = "-", pm10Grade = "2", pm25Flag = "점검및교정")
-        stubStation("측정소B", pm10 = "99", pm25 = "30", pm10Grade = "4", pm25Grade = "3")
-
-        val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
-
-        assertEquals(30, airQuality.pm25)
-        assertEquals(3, airQuality.pm25Grade)
-        assertEquals(AirMeasurementStatus.NORMAL, airQuality.pm25Flag)
-        assertEquals("측정소B", airQuality.pm25Station)
-        // PM10은 가장 가까운 측정소 값을 그대로 쓴다.
-        assertEquals(45, airQuality.pm10)
-        assertEquals(2, airQuality.pm10Grade)
-        assertEquals("측정소A", airQuality.pm10Station)
-    }
-
-    @Test
-    fun `가장 가까운 측정소에 가스류가 없으면, 그다음 가까운 측정소의 농도·등급·상태로 채운다`() {
-        val adapter = createAdapter(
-            "측정소A" to StationInfo(37.5, 127.0, "서울"),
-            "측정소B" to StationInfo(37.51, 127.0, "서울")
-        )
-        stubStation("측정소A", pm10 = "45", pm25 = "23", others = mapOf("o3Flag" to "점검및교정"))
         stubStation(
-            "측정소B", pm10 = "99", pm25 = "99",
+            "측정소A", pm10 = "-", pm25 = "23", dataTime = "2026-03-20 09:00",
+            others = mapOf("pm25Grade1h" to "2", "pm10Flag" to "점검및교정")
+        )
+        stubStation(
+            "측정소B", pm10 = "50", pm25 = "99", dataTime = "2026-03-20 08:00",
             others = mapOf(
+                "pm10Grade1h" to "3", "pm25Grade1h" to "4",
                 "o3Value" to "0.031", "o3Grade" to "1",
                 "no2Value" to "0.042", "no2Grade" to "2",
                 "so2Value" to "0.053", "so2Grade" to "3",
@@ -124,28 +85,40 @@ class AirKoreaAdapterTest {
 
         val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
 
-        assertEquals(0.031 to 1, airQuality.o3 to airQuality.o3Grade)
-        assertEquals(0.042 to 2, airQuality.no2 to airQuality.no2Grade)
-        assertEquals(0.053 to 3, airQuality.so2 to airQuality.so2Grade)
-        assertEquals(6.4 to 4, airQuality.co to airQuality.coGrade)
-        assertEquals(AirMeasurementStatus.NORMAL, airQuality.o3Flag)
-        // PM은 가장 가까운 측정소 값을 그대로 쓴다.
-        assertEquals(45, airQuality.pm10)
-        assertEquals(23, airQuality.pm25)
+        // 농도·등급·상태·시각이 모두 값을 가져온 측정소의 것이어야 한다.
+        fun fromB(value: Double, grade: Int) = PollutantData(
+            value, "측정소B", grade, AirMeasurementStatus.NORMAL, Instant.parse("2026-03-19T23:00:00Z")
+        )
+        val expected = AirQuality(
+            // PM2.5는 가장 가까운 측정소 값을 그대로 쓴다.
+            pm25 = PollutantData(
+                23.0, "측정소A", 2, AirMeasurementStatus.NORMAL, Instant.parse("2026-03-20T00:00:00Z")
+            ),
+            pm10 = fromB(50.0, 3),
+            o3 = fromB(0.031, 1),
+            no2 = fromB(0.042, 2),
+            so2 = fromB(0.053, 3),
+            co = fromB(6.4, 4)
+        )
+        assertEquals(expected, airQuality)
     }
 
     @Test
-    fun `여러 측정소의 값을 쓰면, 측정시각은 그중 가장 오래된 시각이다`() {
+    fun `가장 가까운 측정소에 PM2_5가 없으면, 그다음 가까운 측정소의 PM2_5로 채운다`() {
         val adapter = createAdapter(
             "측정소A" to StationInfo(37.5, 127.0, "서울"),
             "측정소B" to StationInfo(37.51, 127.0, "서울")
         )
-        stubStation("측정소A", pm10 = "45", pm25 = "-", dataTime = "2026-03-20 09:00")
-        stubStation("측정소B", pm10 = "99", pm25 = "30", dataTime = "2026-03-20 08:00")
+        stubStation("측정소A", pm10 = "45", pm25 = "-", others = mapOf("pm10Grade1h" to "2"))
+        stubStation("측정소B", pm10 = "99", pm25 = "30", others = mapOf("pm25Grade1h" to "3"))
 
         val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
 
-        assertEquals(Instant.parse("2026-03-19T23:00:00Z"), airQuality.dataTime)
+        assertEquals(30.0, airQuality.pm25?.value)
+        assertEquals(3, airQuality.pm25?.grade)
+        assertEquals("측정소B", airQuality.pm25?.station)
+        assertEquals(45.0, airQuality.pm10?.value)
+        assertEquals("측정소A", airQuality.pm10?.station)
     }
 
     @Test
@@ -178,7 +151,7 @@ class AirKoreaAdapterTest {
 
         assertNull(airQuality.pm10)
         assertNull(airQuality.pm25)
-        assertEquals(0.031, airQuality.o3)
+        assertEquals(0.031, airQuality.o3?.value)
     }
 
     // ── 테스트 도구 ────────────────────────────────────────────────────────────
@@ -207,10 +180,6 @@ class AirKoreaAdapterTest {
         stationName: String,
         pm10: String,
         pm25: String,
-        pm10Grade: String = "-",
-        pm25Grade: String = "-",
-        pm10Flag: String? = null,
-        pm25Flag: String? = null,
         others: Map<String, String> = emptyMap(),
         dataTime: String = "2026-03-20 09:00"
     ) {
@@ -228,11 +197,7 @@ class AirKoreaAdapterTest {
             mapOf(
                 "dataTime" to dataTime,
                 "pm10Value" to pm10,
-                "pm10Grade1h" to pm10Grade,
-                "pm10Flag" to pm10Flag,
-                "pm25Value" to pm25,
-                "pm25Grade1h" to pm25Grade,
-                "pm25Flag" to pm25Flag
+                "pm25Value" to pm25
             ) + others
         )
     }
@@ -241,9 +206,9 @@ class AirKoreaAdapterTest {
      * 받은 필드만 담긴 에어코리아 응답을 만든다.
      * DTO를 직렬화하지 않고 JSON을 직접 쓴다. DTO 필드 이름이 실제 API 응답과 맞는지도 함께 확인하기 위해서다.
      */
-    private fun airKoreaResponse(fields: Map<String, String?>): String {
+    private fun airKoreaResponse(fields: Map<String, String>): String {
         val item = fields.entries.joinToString { (name, value) ->
-            "\"$name\": ${value?.let { "\"$it\"" }}"
+            "\"$name\": \"$value\""
         }
         return """{ "response": { "body": { "items": [ { $item } ] } } }"""
     }

@@ -16,7 +16,7 @@ enum class AirPollutant {
 }
 
 /**
- * 물질 하나의 농도와 등급. (#209)
+ * 물질 하나의 농도와 등급. 날씨 요약용이라 측정소와 시각은 담지 않는다. (#209)
  *
  * @param value 농도. 단위는 PM25·PM10이 μg/m³, 나머지는 ppm. 측정값이 없으면 null
  * @param grade 에어코리아 1시간 등급 (1~4). 표시 이름은 [AirQuality] 참고. 없으면 null
@@ -30,14 +30,15 @@ data class AirMeasurement(
 /** 물질별 농도와 등급. 값이 없는 물질도 빼지 않고 [AirPollutant] 순서로 모두 담는다. */
 fun AirQuality.measurements(): List<AirMeasurement> =
     AirPollutant.entries.map { pollutant ->
-        when (pollutant) {
-            AirPollutant.PM25 -> AirMeasurement(pollutant, pm25?.toDouble(), pm25Grade)
-            AirPollutant.PM10 -> AirMeasurement(pollutant, pm10?.toDouble(), pm10Grade)
-            AirPollutant.O3 -> AirMeasurement(pollutant, o3, o3Grade)
-            AirPollutant.NO2 -> AirMeasurement(pollutant, no2, no2Grade)
-            AirPollutant.SO2 -> AirMeasurement(pollutant, so2, so2Grade)
-            AirPollutant.CO -> AirMeasurement(pollutant, co, coGrade)
+        val data: PollutantData? = when (pollutant) {
+            AirPollutant.PM25 -> pm25
+            AirPollutant.PM10 -> pm10
+            AirPollutant.O3 -> o3
+            AirPollutant.NO2 -> no2
+            AirPollutant.SO2 -> so2
+            AirPollutant.CO -> co
         }
+        AirMeasurement(pollutant, data?.value, data?.grade)
     }
 
 /**
