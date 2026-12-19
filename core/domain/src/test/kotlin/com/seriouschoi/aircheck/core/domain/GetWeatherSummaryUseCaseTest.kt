@@ -1,5 +1,6 @@
 package com.seriouschoi.aircheck.core.domain
 
+import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurement
 import com.seriouschoi.aircheck.core.domain.model.air.AirPollutant
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
@@ -171,7 +172,26 @@ class GetWeatherSummaryUseCaseTest {
             air = Result.success(airQuality(pm10Grade = 3, pm25Grade = 2, o3Grade = 3))
         ).execute(LAT, LNG, NOW).getOrThrow()
 
-        assertEquals(WorstAirGrade(3, AirPollutant.PM10), result.airQuality)
+        assertEquals(WorstAirGrade(3, AirPollutant.PM10), result.airQuality?.worst)
+    }
+
+    @Test
+    fun `대기질 상세는 물질을 모두 담고, 없는 값과 등급은 null이다`() {
+        val result = createUseCase(
+            air = Result.success(airQuality(pm10Grade = 2, pm25Grade = null, o3Grade = 1))
+        ).execute(LAT, LNG, NOW).getOrThrow()
+
+        assertEquals(
+            listOf(
+                AirMeasurement(AirPollutant.PM25, value = 20.0, grade = null),
+                AirMeasurement(AirPollutant.PM10, value = 50.0, grade = 2),
+                AirMeasurement(AirPollutant.O3, value = null, grade = 1),
+                AirMeasurement(AirPollutant.NO2, value = null, grade = null),
+                AirMeasurement(AirPollutant.SO2, value = null, grade = null),
+                AirMeasurement(AirPollutant.CO, value = null, grade = null)
+            ),
+            result.airQuality?.measurements
+        )
     }
 
     /** 기본값은 모두 정상인 상태이고, 각 테스트는 확인하려는 조건만 바꿔서 넘긴다. */

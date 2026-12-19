@@ -23,7 +23,7 @@ class WeatherSummaryController(
 ) {
     @Operation(
         summary = "날씨 요약 조회",
-        description = "앱 날씨 화면에 필요한 현재·시간별·일별 날씨와 가장 나쁜 대기질 등급을 조회합니다. " +
+        description = "앱 날씨 화면에 필요한 현재·시간별·일별 날씨와 대기질을 조회합니다. " +
             "일부 항목이 실패해도 나머지는 채우고, 실패한 항목은 errors에 담습니다."
     )
     @ApiResponses(
