@@ -5,7 +5,8 @@ import com.seriouschoi.aircheck.core.domain.mapper.currentWeather
 import com.seriouschoi.aircheck.core.domain.mapper.dailyWeather
 import com.seriouschoi.aircheck.core.domain.mapper.hourlyWeather
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
-import com.seriouschoi.aircheck.core.domain.model.air.worstGrade
+import com.seriouschoi.aircheck.core.domain.model.air.measurements
+import com.seriouschoi.aircheck.core.domain.model.air.worstMeasurement
 import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
 import com.seriouschoi.aircheck.core.domain.model.error.toDataError
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
@@ -81,7 +82,9 @@ class GetWeatherSummaryUseCase @Inject constructor(
             WeatherSummary(
                 locationName = location.name,
                 current = ncst.getOrNull()?.let { currentWeather(it, forecastItems, now) },
-                airQuality = air.getOrNull()?.worstGrade(),
+                airQuality = air.getOrNull()?.let {
+                    WeatherSummary.Air(it.worstMeasurement(), it.measurements())
+                },
                 hourly = hourlyWeather(forecastItems, now),
                 daily = dailyWeather(
                     items = forecastItems,

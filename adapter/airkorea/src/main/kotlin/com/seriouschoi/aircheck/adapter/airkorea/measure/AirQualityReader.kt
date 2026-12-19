@@ -47,7 +47,7 @@ class AirQualityReader(
 
     /**
      * 가까운 순으로 정렬된 측정소 목록을 받아, 첫 측정소의 공기질을 리턴한다.
-     * 첫 측정소에 PM10·PM25가 없으면 다음 측정소들에서 채운다.
+     * 첫 측정소에 PM10·PM25가 없으면 다음 측정소의 농도·등급·상태로 채운다.
      *
      * @param nearbyStations 가까운 순 측정소 목록. 비어 있으면 안 된다.
      * @return 모든 측정소에 PM 데이터가 없으면 null
@@ -57,61 +57,46 @@ class AirQualityReader(
 
         // 메인 측정소 (가장 가까운 곳)
         val (mainStation, mainInfo) = nearbyStations.first()
-        val mainData: AirKoreaItemDto? = fetchRawData(mainStation)
-        
-        // 결과 변수 (기본값: 메인 측정소)
-        var pm10: Int? = mainData?.pm10Value?.toIntOrNull()
-        var pm10Station: String = mainStation
-        var pm25: Int? = mainData?.pm25Value?.toIntOrNull()
-        var pm25Station: String = mainStation
-        var dataTime = mainData?.dataTime ?: ""
-        
-        // PM10이 없으면 주변 측정소에서 채우기
-        if (pm10 == null) {
-            for ((station, _) in nearbyStations.drop(1)) {
-                val data = fetchRawData(station)
-                val value = data?.pm10Value?.toIntOrNull()
-                if (value != null) {
-                    pm10 = value
-                    pm10Station = station
-                    if (dataTime.isEmpty()) dataTime = data.dataTime
-                    log.debug("PM10: {} 측정소에서 가져옴 (값: {})", station, value)
-                    break
-                }
-            }
+        val mainData = fetchRawData(mainStation)
+
+        // 가까운 순 측정값. 주변 측정소는 필요할 때만 조회한다.
+        val measured = sequenceOf(mainStation to mainData) +
+            nearbyStations.asSequence().drop(1)
+                .map { (station, _) -> station to fetchRawData(station) }
+
+        val pm10Source = measured.firstOrNull {
+            it.second?.pm10Value?.toIntOrNull() != null
         }
-        
-        // PM25가 없으면 주변 측정소에서 채우기
-        if (pm25 == null) {
-            for ((station, _) in nearbyStations.drop(1)) {
-                val data = fetchRawData(station)
-                val value = data?.pm25Value?.toIntOrNull()
-                if (value != null) {
-                    pm25 = value
-                    pm25Station = station
-                    if (dataTime.isEmpty()) dataTime = data.dataTime
-                    log.debug("PM25: {} 측정소에서 가져옴 (값: {})", station, value)
-                    break
-                }
-            }
+        val pm25Source = measured.firstOrNull {
+            it.second?.pm25Value?.toIntOrNull() != null
         }
-        
+
         // 둘 다 없으면 실패
-        if (pm10 == null && pm25 == null) return null
-        
+        if (pm10Source == null && pm25Source == null) return null
+
+        // 농도·등급·상태는 같은 측정소 것이어야 하므로 측정소의 데이터를 통째로 고른다.
+        // 값이 있는 측정소가 없으면 메인 측정소를 쓴다.
+        val (pm10Station, pm10Data) = pm10Source ?: (mainStation to mainData)
+        val (pm25Station, pm25Data) = pm25Source ?: (mainStation to mainData)
+
+        val dataTime = listOfNotNull(mainData, pm10Data, pm25Data)
+            .map { it.dataTime }
+            .firstOrNull { it.isNotEmpty() }
+            .orEmpty()
+
         return AirQuality(
             stationName = mainStation,
             sidoName = mainInfo.sidoName,
             dataTime = dataTime.kstToInstant(),
-            // 미세먼지 (값 없으면 주변 측정소에서 채움)
-            pm10 = pm10,
+            // 미세먼지 (메인 측정소에 없으면 주변 측정소)
+            pm10 = pm10Data?.pm10Value?.toIntOrNull(),
             pm10Station = pm10Station,
-            pm10Grade = mainData?.pm10Grade1h?.toIntOrNull(),
-            pm10Flag = mainData?.pm10Flag.toAirMeasurementStatus(),
-            pm25 = pm25,
+            pm10Grade = pm10Data?.pm10Grade1h?.toIntOrNull(),
+            pm10Flag = pm10Data?.pm10Flag.toAirMeasurementStatus(),
+            pm25 = pm25Data?.pm25Value?.toIntOrNull(),
             pm25Station = pm25Station,
-            pm25Grade = mainData?.pm25Grade1h?.toIntOrNull(),
-            pm25Flag = mainData?.pm25Flag.toAirMeasurementStatus(),
+            pm25Grade = pm25Data?.pm25Grade1h?.toIntOrNull(),
+            pm25Flag = pm25Data?.pm25Flag.toAirMeasurementStatus(),
             // 통합지수 (메인 측정소)
             khaiValue = mainData?.khaiValue?.toIntOrNull(),
             khaiGrade = mainData?.khaiGrade?.toIntOrNull(),
