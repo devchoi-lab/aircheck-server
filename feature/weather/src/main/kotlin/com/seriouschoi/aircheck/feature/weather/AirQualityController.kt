@@ -24,7 +24,8 @@ class AirQualityController(
     @Operation(
         summary = "대기질 조회",
         description = "좌표 기반으로 대기질 정보를 조회합니다. " +
-                "PM2.5, PM10 밀도(μg/m³)와 등급을 반환합니다."
+                "물질마다 값이 있는 가장 가까운 측정소의 농도, 등급, 상태, 측정 시각을 반환합니다. " +
+                "주변에도 값이 없는 물질은 null입니다."
     )
     @ApiResponses(value = [
         ApiResponse(

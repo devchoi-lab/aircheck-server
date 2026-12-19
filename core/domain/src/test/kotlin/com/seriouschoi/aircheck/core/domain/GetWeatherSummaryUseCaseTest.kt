@@ -2,7 +2,9 @@ package com.seriouschoi.aircheck.core.domain
 
 import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurement
 import com.seriouschoi.aircheck.core.domain.model.air.AirPollutant
+import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurementStatus
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
+import com.seriouschoi.aircheck.core.domain.model.air.PollutantData
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
 import com.seriouschoi.aircheck.core.domain.model.kma.PrecipitationType
@@ -187,7 +189,7 @@ class GetWeatherSummaryUseCaseTest {
             listOf(
                 AirMeasurement(AirPollutant.PM25, value = 20.0, grade = null),
                 AirMeasurement(AirPollutant.PM10, value = 50.0, grade = 2),
-                AirMeasurement(AirPollutant.O3, value = null, grade = 1),
+                AirMeasurement(AirPollutant.O3, value = 0.03, grade = 1),
                 AirMeasurement(AirPollutant.NO2, value = null, grade = null),
                 AirMeasurement(AirPollutant.SO2, value = null, grade = null),
                 AirMeasurement(AirPollutant.CO, value = null, grade = null)
@@ -301,10 +303,14 @@ class GetWeatherSummaryUseCaseTest {
         )
 
         fun airQuality(pm10Grade: Int?, pm25Grade: Int? = null, o3Grade: Int? = null) = AirQuality(
-            stationName = "강남구", sidoName = "서울", dataTime = NOW,
-            pm10 = 50, pm10Station = "강남구", pm10Grade = pm10Grade,
-            pm25 = 20, pm25Station = "강남구", pm25Grade = pm25Grade,
-            o3Grade = o3Grade
+            pm10 = pollutantData(50.0, pm10Grade),
+            pm25 = pollutantData(20.0, pm25Grade),
+            o3 = pollutantData(0.03, o3Grade)
+        )
+
+        fun pollutantData(value: Double, grade: Int?) = PollutantData(
+            value = value, station = "강남구", grade = grade,
+            status = AirMeasurementStatus.NORMAL, dataTime = NOW
         )
     }
 }
