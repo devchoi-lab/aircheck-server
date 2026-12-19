@@ -5,6 +5,7 @@ import com.seriouschoi.aircheck.adapter.airkorea.measure.AirQualityReader
 import com.seriouschoi.aircheck.adapter.airkorea.station.StationReader
 import com.seriouschoi.aircheck.adapter.airkorea.station.StationInfo
 import com.seriouschoi.aircheck.core.domain.exception.AirQualityNotFoundException
+import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurementStatus
 import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
 import io.mockk.every
@@ -60,41 +61,47 @@ class AirKoreaAdapterTest {
     }
 
     @Test
-    fun `가장 가까운 측정소에 PM10이 없으면, 그다음 가까운 측정소의 PM10으로 채우고 그 측정소를 알려준다`() {
+    fun `가장 가까운 측정소에 PM10이 없으면, 그다음 가까운 측정소의 PM10·등급·상태로 채우고 그 측정소를 알려준다`() {
         val adapter = createAdapter(
             "측정소A" to StationInfo(37.5, 127.0, "서울"),
             "측정소B" to StationInfo(37.51, 127.0, "서울"),
             "측정소C" to StationInfo(37.9, 127.0, "서울")
         )
-        stubStation("측정소A", pm10 = "-", pm25 = "23")
-        stubStation("측정소B", pm10 = "50", pm25 = "99")
+        stubStation("측정소A", pm10 = "-", pm25 = "23", pm25Grade = "2", pm10Flag = "점검및교정")
+        stubStation("측정소B", pm10 = "50", pm25 = "99", pm10Grade = "3", pm25Grade = "4")
 
         val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
 
         assertEquals(50, airQuality.pm10)
+        assertEquals(3, airQuality.pm10Grade)
+        assertEquals(AirMeasurementStatus.NORMAL, airQuality.pm10Flag)
         assertEquals("측정소B", airQuality.pm10Station)
         // PM2.5는 가장 가까운 측정소 값을 그대로 쓴다.
         assertEquals(23, airQuality.pm25)
+        assertEquals(2, airQuality.pm25Grade)
         assertEquals("측정소A", airQuality.pm25Station)
         assertEquals("측정소A", airQuality.stationName)
     }
 
     @Test
-    fun `가장 가까운 측정소에 PM2_5가 없으면, 그다음 가까운 측정소의 PM2_5로 채우고 그 측정소를 알려준다`() {
+    fun `가장 가까운 측정소에 PM2_5가 없으면, 그다음 가까운 측정소의 PM2_5·등급·상태로 채우고 그 측정소를 알려준다`() {
         val adapter = createAdapter(
             "측정소A" to StationInfo(37.5, 127.0, "서울"),
             "측정소B" to StationInfo(37.51, 127.0, "서울"),
             "측정소C" to StationInfo(37.9, 127.0, "서울")
         )
-        stubStation("측정소A", pm10 = "45", pm25 = "-")
-        stubStation("측정소B", pm10 = "99", pm25 = "30")
+        stubStation("측정소A", pm10 = "45", pm25 = "-", pm10Grade = "2", pm25Flag = "점검및교정")
+        stubStation("측정소B", pm10 = "99", pm25 = "30", pm10Grade = "4", pm25Grade = "3")
 
         val airQuality = adapter.getAirQuality(37.5, 127.0).getOrThrow()
 
         assertEquals(30, airQuality.pm25)
+        assertEquals(3, airQuality.pm25Grade)
+        assertEquals(AirMeasurementStatus.NORMAL, airQuality.pm25Flag)
         assertEquals("측정소B", airQuality.pm25Station)
         // PM10은 가장 가까운 측정소 값을 그대로 쓴다.
         assertEquals(45, airQuality.pm10)
+        assertEquals(2, airQuality.pm10Grade)
         assertEquals("측정소A", airQuality.pm10Station)
     }
 
@@ -152,7 +159,15 @@ class AirKoreaAdapterTest {
     }
 
     /** 해당 측정소를 조회하면 PM 값만 담긴 에어코리아 응답 JSON을 돌려준다. 측정값이 없으면 "-"로 내려온다. */
-    private fun stubStation(stationName: String, pm10: String, pm25: String) {
+    private fun stubStation(
+        stationName: String,
+        pm10: String,
+        pm25: String,
+        pm10Grade: String = "-",
+        pm25Grade: String = "-",
+        pm10Flag: String? = null,
+        pm25Flag: String? = null
+    ) {
         every {
             airKoreaApi.getMeasurementData(
                 stationName = stationName,
@@ -163,14 +178,21 @@ class AirKoreaAdapterTest {
                 returnType = any(),
                 ver = any()
             )
-        } returns airKoreaResponse(pm10, pm25)
+        } returns airKoreaResponse(pm10, pm25, pm10Grade, pm25Grade, pm10Flag, pm25Flag)
     }
 
     /**
      * PM 값만 담긴 에어코리아 응답을 만든다.
      * DTO를 직렬화하지 않고 JSON을 직접 쓴다. DTO 필드 이름이 실제 API 응답과 맞는지도 함께 확인하기 위해서다.
      */
-    private fun airKoreaResponse(pm10: String, pm25: String): String = """
+    private fun airKoreaResponse(
+        pm10: String,
+        pm25: String,
+        pm10Grade: String,
+        pm25Grade: String,
+        pm10Flag: String?,
+        pm25Flag: String?
+    ): String = """
         {
           "response": {
             "body": {
@@ -178,7 +200,11 @@ class AirKoreaAdapterTest {
                 {
                   "dataTime": "2026-03-20 09:00",
                   "pm10Value": "$pm10",
-                  "pm25Value": "$pm25"
+                  "pm10Grade1h": "$pm10Grade",
+                  "pm10Flag": ${pm10Flag?.let { "\"$it\"" }},
+                  "pm25Value": "$pm25",
+                  "pm25Grade1h": "$pm25Grade",
+                  "pm25Flag": ${pm25Flag?.let { "\"$it\"" }}
                 }
               ]
             }
