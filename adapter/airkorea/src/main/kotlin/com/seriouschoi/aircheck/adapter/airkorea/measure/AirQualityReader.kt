@@ -46,75 +46,77 @@ class AirQualityReader(
     }
 
     /**
-     * 가까운 순으로 정렬된 측정소 목록을 받아, 첫 측정소의 공기질을 리턴한다.
-     * 첫 측정소에 PM10·PM25가 없으면 다음 측정소의 농도·등급·상태로 채운다.
+     * 물질마다 값이 있는 가장 가까운 측정소의 농도·등급·상태로 공기질을 만든다. (#211)
+     *
+     * 주변에도 값이 없는 물질은 농도·등급이 null이다.
      *
      * @param nearbyStations 가까운 순 측정소 목록. 비어 있으면 안 된다.
-     * @return 모든 측정소에 PM 데이터가 없으면 null
+     * @return 모든 측정소에 어떤 물질의 값도 없으면 null
      */
     fun fetch(nearbyStations: List<Pair<String, StationInfo>>): AirQuality? {
         require(nearbyStations.isNotEmpty()) { "측정소 목록이 비어 있음" }
 
-        // 메인 측정소 (가장 가까운 곳)
-        val (mainStation, mainInfo) = nearbyStations.first()
-        val mainData = fetchRawData(mainStation)
-
-        // 가까운 순 측정값. 주변 측정소는 필요할 때만 조회한다.
-        val measured = sequenceOf(mainStation to mainData) +
-            nearbyStations.asSequence().drop(1)
-                .map { (station, _) -> station to fetchRawData(station) }
-
-        val pm10Source = measured.firstOrNull {
-            it.second?.pm10Value?.toIntOrNull() != null
-        }
-        val pm25Source = measured.firstOrNull {
-            it.second?.pm25Value?.toIntOrNull() != null
+        // 필요할 때만 조회하고, 한 번 조회한 측정소는 다시 조회하지 않는다.
+        val measured: List<Lazy<StationData?>> = nearbyStations.map { (station, _) ->
+            lazy { fetchRawData(station)?.let { StationData(station, it) } }
         }
 
-        // 둘 다 없으면 실패
-        if (pm10Source == null && pm25Source == null) return null
+        val pm10: StationData? = measured.nearestWith { it.pm10Value.toIntOrNull() }
+        val pm25: StationData? = measured.nearestWith { it.pm25Value.toIntOrNull() }
+        val so2: StationData? = measured.nearestWith { it.so2Value.toDoubleOrNull() }
+        val co: StationData? = measured.nearestWith { it.coValue.toDoubleOrNull() }
+        val o3: StationData? = measured.nearestWith { it.o3Value.toDoubleOrNull() }
+        val no2: StationData? = measured.nearestWith { it.no2Value.toDoubleOrNull() }
 
-        // 농도·등급·상태는 같은 측정소 것이어야 하므로 측정소의 데이터를 통째로 고른다.
-        // 값이 있는 측정소가 없으면 메인 측정소를 쓴다.
-        val (pm10Station, pm10Data) = pm10Source ?: (mainStation to mainData)
-        val (pm25Station, pm25Data) = pm25Source ?: (mainStation to mainData)
+        val used: List<StationData> = listOfNotNull(pm10, pm25, so2, co, o3, no2)
+        if (used.isEmpty()) return null
 
-        val dataTime = listOfNotNull(mainData, pm10Data, pm25Data)
-            .map { it.dataTime }
-            .firstOrNull { it.isNotEmpty() }
-            .orEmpty()
-
+        val (nearestStation, nearestInfo) = nearbyStations.first()
         return AirQuality(
-            stationName = mainStation,
-            sidoName = mainInfo.sidoName,
-            dataTime = dataTime.kstToInstant(),
-            // 미세먼지 (메인 측정소에 없으면 주변 측정소)
-            pm10 = pm10Data?.pm10Value?.toIntOrNull(),
-            pm10Station = pm10Station,
-            pm10Grade = pm10Data?.pm10Grade1h?.toIntOrNull(),
-            pm10Flag = pm10Data?.pm10Flag.toAirMeasurementStatus(),
-            pm25 = pm25Data?.pm25Value?.toIntOrNull(),
-            pm25Station = pm25Station,
-            pm25Grade = pm25Data?.pm25Grade1h?.toIntOrNull(),
-            pm25Flag = pm25Data?.pm25Flag.toAirMeasurementStatus(),
-            // 통합지수 (메인 측정소)
-            khaiValue = mainData?.khaiValue?.toIntOrNull(),
-            khaiGrade = mainData?.khaiGrade?.toIntOrNull(),
-            // 가스류 (메인 측정소)
-            so2 = mainData?.so2Value?.toDoubleOrNull(),
-            so2Grade = mainData?.so2Grade?.toIntOrNull(),
-            so2Flag = mainData?.so2Flag.toAirMeasurementStatus(),
-            co = mainData?.coValue?.toDoubleOrNull(),
-            coGrade = mainData?.coGrade?.toIntOrNull(),
-            coFlag = mainData?.coFlag.toAirMeasurementStatus(),
-            o3 = mainData?.o3Value?.toDoubleOrNull(),
-            o3Grade = mainData?.o3Grade?.toIntOrNull(),
-            o3Flag = mainData?.o3Flag.toAirMeasurementStatus(),
-            no2 = mainData?.no2Value?.toDoubleOrNull(),
-            no2Grade = mainData?.no2Grade?.toIntOrNull(),
-            no2Flag = mainData?.no2Flag.toAirMeasurementStatus()
+            stationName = nearestStation,
+            sidoName = nearestInfo.sidoName,
+            // 측정소마다 시각이 다를 수 있어, 실제보다 최신으로 보이지 않게 가장 오래된 시각을 쓴다.
+            dataTime = used.minOf { it.data.dataTime.kstToInstant() },
+
+            // 앱이 측정소 이름에 null을 받지 못해, 값이 없으면 가장 가까운 측정소 이름을 넣는다.
+            pm10 = pm10?.data?.pm10Value?.toIntOrNull(),
+            pm10Station = pm10?.station ?: nearestStation,
+            pm10Grade = pm10?.data?.pm10Grade1h?.toIntOrNull(),
+            pm10Flag = pm10?.data?.pm10Flag.toAirMeasurementStatus(),
+
+            pm25 = pm25?.data?.pm25Value?.toIntOrNull(),
+            pm25Station = pm25?.station ?: nearestStation,
+            pm25Grade = pm25?.data?.pm25Grade1h?.toIntOrNull(),
+            pm25Flag = pm25?.data?.pm25Flag.toAirMeasurementStatus(),
+
+            so2 = so2?.data?.so2Value?.toDoubleOrNull(),
+            so2Grade = so2?.data?.so2Grade?.toIntOrNull(),
+            so2Flag = so2?.data?.so2Flag.toAirMeasurementStatus(),
+
+            co = co?.data?.coValue?.toDoubleOrNull(),
+            coGrade = co?.data?.coGrade?.toIntOrNull(),
+            coFlag = co?.data?.coFlag.toAirMeasurementStatus(),
+
+            o3 = o3?.data?.o3Value?.toDoubleOrNull(),
+            o3Grade = o3?.data?.o3Grade?.toIntOrNull(),
+            o3Flag = o3?.data?.o3Flag.toAirMeasurementStatus(),
+
+            no2 = no2?.data?.no2Value?.toDoubleOrNull(),
+            no2Grade = no2?.data?.no2Grade?.toIntOrNull(),
+            no2Flag = no2?.data?.no2Flag.toAirMeasurementStatus()
         )
     }
+
+    /** 측정소와 그 측정소의 측정값 */
+    private data class StationData(val station: String, val data: AirKoreaItemDto)
+
+    /** [value]가 있는 가장 가까운 측정소. 없으면 null */
+    private fun List<Lazy<StationData?>>.nearestWith(
+        value: (AirKoreaItemDto) -> Number?
+    ): StationData? =
+        firstNotNullOfOrNull { measured ->
+            measured.value?.takeIf { value(it.data) != null }
+        }
 
     /**
      * 측정소의 원시 데이터. 캐시에 없으면 에어코리아를 호출한다.

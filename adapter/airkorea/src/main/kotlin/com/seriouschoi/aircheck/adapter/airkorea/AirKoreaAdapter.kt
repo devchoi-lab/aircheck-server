@@ -30,7 +30,7 @@ class AirKoreaAdapter(
             val nearby = stationReader.load().nearestTo(lat, lng, limit = NEARBY_LIMIT)
             if (nearby.isEmpty()) throw AirQualityNotFoundException(lat, lng, "주변 측정소 없음")
             airQualityReader.fetch(nearby)
-                ?: throw AirQualityNotFoundException(lat, lng, "주변 ${nearby.size}개 측정소 모두 PM 데이터 없음")
+                ?: throw AirQualityNotFoundException(lat, lng, "주변 ${nearby.size}개 측정소 모두 측정값 없음")
         }.onFailure {
             // 데이터가 없는 것은 장애가 아니므로 에러 로그를 남기지 않는다
             if (it is AirQualityNotFoundException) log.warn(it.message)
@@ -38,7 +38,7 @@ class AirKoreaAdapter(
         }
 
     private companion object {
-        /** 메인 측정소에 값이 없을 때 채우는 데 쓸 주변 측정소 수 (메인 포함) */
+        /** 값이 있는 측정소를 찾아볼 가까운 측정소 수 */
         const val NEARBY_LIMIT = 5
     }
 }

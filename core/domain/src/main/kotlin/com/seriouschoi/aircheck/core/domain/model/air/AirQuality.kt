@@ -22,18 +22,17 @@ import java.time.Instant
  * - 에어코리아 경계표의 PM 기준은 24시간 예측 이동평균이다.
  *   여기 등급은 1시간 등급이라 같은 경계를 1시간 농도에 댄 값이다
  * - WHO 2021 대기질 지침은 실시간 등급용이 아니라 쓰지 않는다 (#206)
- * PM10/PM2.5 값이 메인 측정소에 없으면 주변 측정소에서 농도·등급·상태를 함께 가져오고,
- * 그 측정소 이름을 pm10Station/pm25Station에 담는다.
  *
- * @param stationName 메인 측정소 이름 (예: 중구)
+ * 물질마다 값이 있는 가장 가까운 측정소의 농도·등급·상태를 쓴다. 물질마다 측정소가 다를 수 있다. (#211)
+ * 주변에도 값이 없으면 농도·등급은 null이다.
+ *
+ * @param stationName 가장 가까운 측정소 이름 (예: 중구)
  * @param sidoName 시도명 (예: 서울)
- * @param dataTime 측정 시각 (UTC)
+ * @param dataTime 측정 시각 (UTC). 물질마다 다르면 가장 오래된 시각
  * @param pm10 미세먼지 PM10 농도 (μg/m³)
- * @param pm10Station PM10 값을 가져온 측정소
+ * @param pm10Station PM10 값을 가져온 측정소. 값이 없으면 가장 가까운 측정소
  * @param pm25 초미세먼지 PM2.5 농도 (μg/m³)
- * @param pm25Station PM2.5 값을 가져온 측정소
- * @param khaiValue 통합대기환경지수 (CAI)
- * @param khaiGrade 통합대기환경지수 등급 (1~4)
+ * @param pm25Station PM2.5 값을 가져온 측정소. 값이 없으면 가장 가까운 측정소
  * @param so2 아황산가스 (ppm)
  * @param co 일산화탄소 (ppm)
  * @param o3 오존 (ppm)
@@ -49,25 +48,25 @@ data class AirQuality(
     val pm10Station: String,
     val pm10Grade: Int? = null,
     val pm10Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
+
     val pm25: Int?,
     val pm25Station: String,
     val pm25Grade: Int? = null,
     val pm25Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
 
-    // 통합지수
-    val khaiValue: Int? = null,
-    val khaiGrade: Int? = null,
-
     // 가스류
     val so2: Double? = null,
     val so2Grade: Int? = null,
     val so2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
+
     val co: Double? = null,
     val coGrade: Int? = null,
     val coFlag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
+
     val o3: Double? = null,
     val o3Grade: Int? = null,
     val o3Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL,
+
     val no2: Double? = null,
     val no2Grade: Int? = null,
     val no2Flag: AirMeasurementStatus = AirMeasurementStatus.NORMAL
