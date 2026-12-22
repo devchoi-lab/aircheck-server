@@ -29,7 +29,7 @@ class AirKoreaAdapterTest {
     private val airKoreaApi = mockk<AirKoreaApi>()
 
     @Test
-    fun `위경도를 받아서, 가장 가까운 측정소의 공기질을 리턴한다`() {
+    fun `위경도를 받아서, 가장 가까운 측정소의 AirQuality를 리턴한다`() {
         // 거리순으로 정렬해야 찾을 수 있도록 가까운 측정소를 목록 맨 뒤에 둔다.
         val adapter = createAdapter(
             "먼측정소" to StationInfo(36.0, 128.0, "경북"),
@@ -50,7 +50,7 @@ class AirKoreaAdapterTest {
     }
 
     @Test
-    fun `측정소가 하나도 없으면, 공기질을 찾지 못해 AirQualityNotFoundException으로 실패한다`() {
+    fun `측정소가 하나도 없으면, AirQualityNotFoundException으로 실패한다`() {
         val adapter = createAdapter()
 
         val result = adapter.getAirQuality(37.5, 127.0)
