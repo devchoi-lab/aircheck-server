@@ -49,7 +49,7 @@ class ResponseJsonTest(@Autowired private val objectMapper: ObjectMapper) {
     }
 
     @Test
-    fun `날짜는 YYYY-MM-DD 문자열이다`() {
+    fun `Daily date는 YYYY-MM-DD 문자열이다`() {
         val day = WeatherSummary.Daily(
             date = LocalDate.of(2026, 3, 20),
             condition = null,

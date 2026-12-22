@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 class GetAirQualityUseCaseTest {
 
     @Test
-    fun `법정동을 가져오지 못할 경우, 대기질을 호출하지 않고 위치 조회 실패를 리턴한다`() {
+    fun `법정동을 못 찾으면, AirQualityPort를 부르지 않고 LocationNotFoundException으로 실패한다`() {
         val bjdPort = mockk<BjdPort>()
         val airQualityPort = mockk<AirQualityPort>()
         every { bjdPort.locate(any(), any()) } returns null

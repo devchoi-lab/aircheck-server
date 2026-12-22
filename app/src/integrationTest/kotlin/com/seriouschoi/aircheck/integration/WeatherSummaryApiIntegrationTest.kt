@@ -33,7 +33,7 @@ class WeatherSummaryApiIntegrationTest(
     }
 
     @Test
-    fun `외부 API가 모두 성공하면 현재·시간별·일별 날씨와 대기질을 돌려준다`() {
+    fun `외부 API가 모두 성공하면 current, hourly, daily, airQuality를 돌려준다`() {
         val body = get(SEOUL)
 
         assertEquals(
@@ -61,7 +61,7 @@ class WeatherSummaryApiIntegrationTest(
     }
 
     @Test
-    fun `대기질만 실패하면 날씨는 그대로 주고 대기질은 null, errors에 이유를 담는다`() {
+    fun `대기질만 실패하면 날씨는 그대로 주고 airQuality는 null, errors에 이유를 담는다`() {
         FakeExternalApis.stubAirQualityFailure()
 
         val body = get(SEOUL)

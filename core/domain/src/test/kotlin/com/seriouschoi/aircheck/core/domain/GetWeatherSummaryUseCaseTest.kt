@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 class GetWeatherSummaryUseCaseTest {
 
     @Test
-    fun `한 항목이 실패하면 그 항목만 비우고 오류에 담는다`() {
+    fun `한 항목이 실패하면 그 항목만 비우고 errors에 담는다`() {
         val result = createUseCase(ncst = Result.failure(RuntimeException())).execute(LAT, LNG, NOW).getOrThrow()
 
         assertNull(result.current, "초단기실황이 실패했으니 현재 날씨는 비어야 합니다.")
@@ -48,7 +48,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `현재 날씨는 강수형태를 실황에서, 하늘상태를 가장 가까운 단기예보에서 가져온다`() {
+    fun `current는 강수형태를 실황에서, 하늘상태를 가장 가까운 단기예보에서 가져온다`() {
         val result = createUseCase(
             ncst = Result.success(ncst(PrecipitationType.NONE)),
             vilage = Result.success(
@@ -67,7 +67,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `시간별 예보는 현재 정시부터, 예보가 없는 시각은 직전 예보로 채운다`() {
+    fun `hourly는 현재 정시부터, 예보가 없는 시각은 직전 예보로 채운다`() {
         val result = createUseCase(
             vilage = Result.success(
                 KmaVilageFcst(
@@ -86,7 +86,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `일별 예보는 하루치가 온전한 날은 단기, 아니면 중기를 쓴다`() {
+    fun `daily는 하루치가 온전한 날은 단기, 아니면 중기를 쓴다`() {
         val result = createUseCase(
             vilage = Result.success(
                 KmaVilageFcst(
@@ -133,7 +133,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `오늘 최저·최고는 최신 발표에 없으면 그날 첫 발표에서, 날씨는 최신 발표에서 가져온다`() {
+    fun `오늘 minTemperature·maxTemperature는 최신 발표에 없으면 첫 발표에서, condition은 최신 발표에서 가져온다`() {
         val result = createUseCase(
             // 08시 발표: 오늘 06시(최저)가 지나 빠져 있다
             vilage = Result.success(
@@ -168,7 +168,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `대기질은 가장 나쁜 등급을, 같으면 더 유독한 물질을 보여 준다`() {
+    fun `airQuality의 worst는 가장 나쁜 등급, 같으면 더 유독한 물질이다`() {
         val result = createUseCase(
             air = Result.success(airQuality(pm10Grade = 3, pm25Grade = 2, o3Grade = 3))
         ).execute(LAT, LNG, NOW).getOrThrow()
@@ -180,7 +180,7 @@ class GetWeatherSummaryUseCaseTest {
     }
 
     @Test
-    fun `대기질 상세는 물질을 모두 담고, 없는 값과 등급은 null이다`() {
+    fun `airQuality의 measurements는 물질을 모두 담고, 없는 value와 grade는 null이다`() {
         val result = createUseCase(
             air = Result.success(airQuality(pm10Grade = 2, pm25Grade = null, o3Grade = 1))
         ).execute(LAT, LNG, NOW).getOrThrow()
