@@ -4,6 +4,10 @@ plugins {
     kotlin("jvm")
 }
 
+dependencies {
+    implementation(project(":util:geo"))
+}
+
 /**
  * 중기예보 위경도 매핑 CSV 재생성 task
  *

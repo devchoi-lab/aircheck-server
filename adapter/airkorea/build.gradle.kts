@@ -7,6 +7,7 @@ plugins {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":infra:redis-cache"))
+    implementation(project(":util:geo"))
 
     // Spring
     implementation(libs.spring.boot.starter.web)

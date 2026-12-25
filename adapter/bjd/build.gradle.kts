@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":util:geo"))
     implementation(libs.spring.boot.autoconfigure)
 
     // Test
