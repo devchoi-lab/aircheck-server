@@ -29,6 +29,31 @@ object BjdMatcher {
     }
 
     /**
+     * 검색어가 들어 있는 읍면동을 찾는다 (#216).
+     *
+     * 동 이름이 검색어와 같은 것 → 동 이름이 검색어로 시작하는 것 → 전체 이름(시도 시군구 읍면동)
+     * 어딘가에 들어 있는 것 순서다. 같은 순위끼리는 CSV 순서(법정동 코드 순)를 지킨다.
+     * 그래서 "강남구"로 찾으면 강남구의 동들이 나온다.
+     */
+    fun search(query: String, limit: Int): List<BjdData> =
+        searchEntries
+            .mapNotNull { entry -> searchRank(entry, query)?.let { rank -> rank to entry.bjd } }
+            .sortedBy { (rank, _) -> rank }
+            .take(limit)
+            .map { (_, bjd) -> bjd }
+
+    /** 검색 순위. 작을수록 앞. 검색어가 없으면 null */
+    private fun searchRank(entry: SearchEntry, query: String): Int? = when {
+        entry.dongName == query -> 0
+        entry.dongName.startsWith(query) -> 1
+        entry.fullName.contains(query) -> 2
+        else -> null
+    }
+
+    /** 검색 대상과 비교할 이름. 검색마다 이름을 다시 만들지 않도록 한 번만 만든다 */
+    private class SearchEntry(val bjd: BjdData, val dongName: String, val fullName: String)
+
+    /**
      * 최근접 비교용 거리의 제곱 (단위: 도).
      *
      * 위도 1도는 어디서나 약 111km로 같지만, 경도 1도는 경도선이 극으로 모이기 때문에
@@ -57,6 +82,16 @@ object BjdMatcher {
 
     /** 매칭 대상(latLng가 있는 항목). 호출마다 걸러내지 않도록 한 번만 만든다. */
     private val points: List<BjdData> by lazy { bjdList.filter { it.latLng != null } }
+
+    /** 검색 대상. 좌표가 있는 읍면동만 넣는다 (시도·시군구 줄에는 좌표가 없다) */
+    private val searchEntries: List<SearchEntry> by lazy {
+        points.mapNotNull { bjd ->
+            val dong = bjd.dongGroup ?: return@mapNotNull null
+            val fullName = listOfNotNull(bjd.doGroup.name, bjd.guGroup?.name, dong.name)
+                .joinToString(" ")
+            SearchEntry(bjd, dong.name, fullName)
+        }
+    }
 
     /** bjd-lat-lng.csv: code, doCode, doName, guCode, guName, dongCode, dongName, lat, lng */
     private fun loadBjdList(): List<BjdData> {

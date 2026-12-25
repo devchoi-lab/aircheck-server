@@ -15,6 +15,7 @@ include(":adapter:bjd")              // 좌표 → 법정동 매칭
 include(":feature:weather")          // 날씨/대기질
 include(":feature:app-version")      // 앱 버전 확인
 include(":feature:admin")            // 관리자 API (사용량, 버전)
+include(":feature:location")         // 위치 (법정동 검색)
 
 // Util modules (프레임워크 없는 순수 유틸리티. domain도 의존할 수 있다)
 include(":util:kma-region")          // 기상청 예보구역 코드 매핑
