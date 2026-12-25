@@ -130,12 +130,12 @@ ADMIN_API_KEY=your-key
 
 DB 계정은 `docker-compose.yml`의 `db` 서비스와 같은 값(`aircheck` / `aircheck`)을 쓴다.
 
-### 2. DB 실행
+### 2. DB·Redis 실행
 
-`bootRun`은 DB를 띄워주지 않는다. MariaDB를 도커로 먼저 실행한다.
+`bootRun`은 DB와 Redis를 띄워주지 않는다. MariaDB와 Redis를 도커로 먼저 실행한다.
 
 ```bash
-docker compose up db -d
+docker compose up db redis -d
 ```
 
 ### 3. 서버 실행
