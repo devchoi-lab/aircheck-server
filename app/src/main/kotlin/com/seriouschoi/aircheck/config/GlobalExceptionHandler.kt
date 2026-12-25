@@ -1,6 +1,7 @@
 package com.seriouschoi.aircheck.config
 
 import com.seriouschoi.aircheck.core.domain.exception.DataNotFoundException
+import com.seriouschoi.aircheck.core.domain.exception.InvalidRequestException
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -68,6 +69,20 @@ class GlobalExceptionHandler {
         log.warn("${e.javaClass.simpleName} on ${request.method} ${request.requestURI}: ${e.message}")
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
             ErrorResponse(404, "Not Found", "요청한 데이터를 찾을 수 없습니다.", request.requestURI)
+        )
+    }
+
+    @ExceptionHandler(InvalidRequestException::class)
+    fun handleInvalidRequest(
+        e: InvalidRequestException,
+        request: HttpServletRequest
+    ): ResponseEntity<ErrorResponse> {
+        // e.message에는 요청 값이 있으므로 로그에만 남기고 응답에는 고정 문구를 쓴다
+        log.warn(
+            "${e.javaClass.simpleName} on ${request.method} ${request.requestURI}: ${e.message}"
+        )
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ErrorResponse(400, "Bad Request", "요청 값이 올바르지 않습니다.", request.requestURI)
         )
     }
 

@@ -1,11 +1,12 @@
 package com.seriouschoi.aircheck.adapter.bjd
 
+import com.seriouschoi.aircheck.core.domain.model.BjdArea
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import org.springframework.stereotype.Component
 
 /**
- * BjdPort 구현체 — BjdMatcher를 사용해 위경도를 법정동 대표 좌표로 정규화
+ * BjdPort 구현체 — BjdMatcher로 위경도를 법정동 대표 좌표로 정규화하고, 법정동을 검색한다
  */
 @Component
 class BjdMatcherAdapter : BjdPort {
@@ -27,6 +28,19 @@ class BjdMatcherAdapter : BjdPort {
             lng = latLng.second
         )
     }
+
+    override fun search(query: String, limit: Int): List<BjdArea> =
+        BjdMatcher.search(query, limit).map { bjd ->
+            val latLng = checkNotNull(bjd.latLng) { "검색 결과에 좌표가 없음: ${bjd.code}" }
+            BjdArea(
+                code = bjd.code,
+                doName = bjd.doGroup.name,
+                sigunguName = checkNotNull(bjd.guGroup) { "검색 결과에 시군구가 없음: ${bjd.code}" }.name,
+                dongName = checkNotNull(bjd.dongGroup) { "검색 결과에 읍면동이 없음: ${bjd.code}" }.name,
+                lat = latLng.first,
+                lng = latLng.second
+            )
+        }
 
     private companion object {
         /**

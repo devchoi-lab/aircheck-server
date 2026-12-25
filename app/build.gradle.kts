@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":feature:weather"))
     implementation(project(":feature:app-version"))
     implementation(project(":feature:admin"))
+    implementation(project(":feature:location"))
     
     // Spring Boot
     implementation(libs.spring.boot.starter.web)
