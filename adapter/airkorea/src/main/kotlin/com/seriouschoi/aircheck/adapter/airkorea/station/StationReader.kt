@@ -2,14 +2,14 @@ package com.seriouschoi.aircheck.adapter.airkorea.station
 
 import com.seriouschoi.aircheck.adapter.airkorea.api.StationApi
 import com.seriouschoi.aircheck.infra.rediscache.RedisJsonCache
+import com.seriouschoi.aircheck.util.geo.LatLng
+import com.seriouschoi.aircheck.util.geo.sortedByDistanceTo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.time.Duration
-import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * 전국 측정소 목록. Redis에 캐시한다. (#185)
@@ -63,7 +63,7 @@ class StationReader(
 /** 가까운 측정소 [limit]개를 거리순으로 반환한다. */
 fun Map<String, StationInfo>.nearestTo(lat: Double, lng: Double, limit: Int): List<Pair<String, StationInfo>> =
     entries
-        .sortedBy { (_, info) -> sqrt((lat - info.lat).pow(2) + (lng - info.lng).pow(2)) }
+        .sortedByDistanceTo(LatLng(lat, lng)) { (_, info) -> LatLng(info.lat, info.lng) }
         .take(limit)
         .map { it.key to it.value }
 

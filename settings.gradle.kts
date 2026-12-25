@@ -18,6 +18,7 @@ include(":feature:admin")            // 관리자 API (사용량, 버전)
 include(":feature:location")         // 위치 (법정동 검색)
 
 // Util modules (프레임워크 없는 순수 유틸리티. domain도 의존할 수 있다)
+include(":util:geo")                 // 위경도 좌표와 거리 계산
 include(":util:kma-region")          // 기상청 예보구역 코드 매핑
 include(":util:logging")             // 로깅 확장 (에러 ID 부여)
 

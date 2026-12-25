@@ -1,5 +1,7 @@
 package com.seriouschoi.aircheck.adapter.bjd
 
+import com.seriouschoi.aircheck.util.geo.LatLng
+
 /**
  * 법정동(法定洞) 데이터
  *
@@ -16,7 +18,7 @@ data class BjdData(
     val doGroup: BjdGroup,
     val guGroup: BjdGroup?,
     val dongGroup: BjdGroup?,
-    val latLng: Pair<Double, Double>?
+    val latLng: LatLng?
 )
 
 data class BjdGroup(

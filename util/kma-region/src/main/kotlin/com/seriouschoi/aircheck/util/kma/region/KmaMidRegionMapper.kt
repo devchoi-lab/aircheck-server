@@ -1,12 +1,13 @@
 package com.seriouschoi.aircheck.util.kma.region
 
-import kotlin.math.pow
+import com.seriouschoi.aircheck.util.geo.LatLng
+import com.seriouschoi.aircheck.util.geo.nearestTo
 
 /**
  * 위경도 → 중기예보 예보구역코드(regId) 변환
  *
  * getMidLandFcst와 getMidTa는 격자 좌표(nx, ny) 대신 예보구역코드(regId)를 요구함.
- * 입력 좌표와 각 구역 대표 좌표 간 유클리드 거리로 최근접 구역을 반환.
+ * 입력 좌표와 각 구역 대표 좌표가 가장 가까운 구역을 반환.
  *
  * 좌표 데이터 출처 (Kakao Geocoding API 기반 생성):
  *   - mid-land-region-latlon.csv : getMidLandFcst용 남한 10개 광역 구역
@@ -24,7 +25,8 @@ object KmaMidRegionMapper {
      * fallback(11B00000)은 CSV 로드 실패 등 극단적 상황에서만 동작.
      */
     fun toLandRegId(lat: Double, lng: Double): String =
-        landRegions.minByOrNull { dist(it.lat, it.lng, lat, lng) }?.regId ?: FALLBACK_LAND_REG_ID
+        landRegions.nearestTo(LatLng(lat, lng)) { LatLng(it.lat, it.lng) }?.regId
+            ?: FALLBACK_LAND_REG_ID
 
     /**
      * getMidTa용 예보구역코드 반환 — 도시별 기온 구역 (C타입).
@@ -33,10 +35,8 @@ object KmaMidRegionMapper {
      * fallback(11B10101)은 CSV 로드 실패 등 극단적 상황에서만 동작.
      */
     fun toTaRegId(lat: Double, lng: Double): String =
-        taRegions.minByOrNull { dist(it.lat, it.lng, lat, lng) }?.regId ?: FALLBACK_TA_REG_ID
-
-    private fun dist(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double =
-        (lat1 - lat2).pow(2) + (lng1 - lng2).pow(2)
+        taRegions.nearestTo(LatLng(lat, lng)) { LatLng(it.lat, it.lng) }?.regId
+            ?: FALLBACK_TA_REG_ID
 
     private const val FALLBACK_LAND_REG_ID = "11B00000" // fallback — 서울·인천·경기
     private const val FALLBACK_TA_REG_ID = "11B10101"   // fallback — 서울

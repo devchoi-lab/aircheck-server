@@ -19,13 +19,13 @@ class BjdMatcherAdapter : BjdPort {
      */
     override fun locate(lat: Double, lng: Double): BjdLocation? {
         val bjd = BjdMatcher.match(lat, lng, MAX_DISTANCE_KM) ?: return null
-        val latLng = bjd.latLng ?: return null
+        val latLng = checkNotNull(bjd.latLng) { "매칭 결과에 좌표가 없음: ${bjd.code}" }
         return BjdLocation(
             name = (bjd.dongGroup ?: bjd.guGroup ?: bjd.doGroup).name,
             doCode = bjd.doGroup.code,
             sigunguCode = bjd.guGroup?.code ?: bjd.doGroup.code,
-            lat = latLng.first,
-            lng = latLng.second
+            lat = latLng.lat,
+            lng = latLng.lng
         )
     }
 
@@ -37,8 +37,8 @@ class BjdMatcherAdapter : BjdPort {
                 doName = bjd.doGroup.name,
                 sigunguName = checkNotNull(bjd.guGroup) { "검색 결과에 시군구가 없음: ${bjd.code}" }.name,
                 dongName = checkNotNull(bjd.dongGroup) { "검색 결과에 읍면동이 없음: ${bjd.code}" }.name,
-                lat = latLng.first,
-                lng = latLng.second
+                lat = latLng.lat,
+                lng = latLng.lng
             )
         }
 
