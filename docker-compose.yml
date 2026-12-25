@@ -1,26 +1,10 @@
-# 로컬 개발용 compose 파일. 운영 서버용은 docker-compose.prod.yml (#52) — 둘이 다른 이유는 그 파일 상단 주석 참고.
+# 로컬 개발용 compose 파일. DB와 Redis만 띄우고, 서버는 ./gradlew :app:bootRun으로 로컬 JVM에서 실행한다.
+#   docker compose up db redis -d
+# 서버 컨테이너는 넣지 않는다 (#218): compose는 local.properties를 읽지 못해 키 없이 뜨고,
+# Dockerfile 빌드는 main 머지 때 deploy-dev가 확인한다.
+# 서버용은 docker-compose.dev.yml, docker-compose.prod.yml.
 # 아래 DB 계정정보는 로컬 개발용 값이며, 운영 DB 비밀번호와는 무관함.
 services:
-  app:
-    build: .
-    ports:
-      - "8080:8080"
-    environment:
-      - AIRKOREA_API_KEY=${AIRKOREA_API_KEY}
-      - DB_HOST=db
-      - DB_PORT=3306
-      - DB_NAME=aircheck
-      - DB_USER=aircheck
-      - DB_PASSWORD=aircheck
-      - REDIS_HOST=redis
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    restart: unless-stopped
-
-  # 로컬 개발 시 DB만 실행: docker compose up db -d
   db:
     image: mariadb:11
     environment:
@@ -40,7 +24,6 @@ services:
     restart: unless-stopped
 
   # 로컬 개발용 Redis (#180). 비밀번호 없이 127.0.0.1에만 연다.
-  # 로컬 개발 시 Redis만 실행: docker compose up redis -d
   redis:
     image: redis:8-alpine
     command: redis-server --maxmemory 32mb --maxmemory-policy allkeys-lru --save "" --appendonly no

@@ -1,5 +1,5 @@
 # 운영 서버(Lightsail)에서 사용하는 compose 파일 — #52
-# 로컬 개발용 docker-compose.yml과 분리한 이유: 로컬은 build: .로 직접 빌드하지만
+# 로컬 개발용 docker-compose.yml과 분리한 이유: 로컬은 DB·Redis만 띄우고 서버는 bootRun으로 돌리지만
 # 운영은 ghcr.io에서 미리 빌드된 이미지를 pull해서 쓰고, 계정정보도 실제 값을 써야 해서 둘을 하나의 파일로
 # 합치면 조건 분기가 생겨 오히려 더 헷갈림.
 #
