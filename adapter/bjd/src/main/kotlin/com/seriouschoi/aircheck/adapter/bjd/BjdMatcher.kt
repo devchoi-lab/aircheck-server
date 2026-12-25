@@ -19,7 +19,6 @@ object BjdMatcher {
      */
     fun match(lat: Double, lng: Double, maxDistanceKm: Double): BjdData? {
         val target = LatLng(lat, lng)
-        // 후보끼리는 근사 거리로 비교하고, km 계산은 최근접 한 곳에만 한다.
         val nearest = points.nearestTo(target) { it.latLng!! } ?: return null
         return nearest.takeIf { it.latLng!!.distanceKmTo(target) <= maxDistanceKm }
     }
