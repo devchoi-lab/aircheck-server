@@ -19,8 +19,8 @@ object BjdMatcher {
      */
     fun match(lat: Double, lng: Double, maxDistanceKm: Double): BjdData? {
         val target = LatLng(lat, lng)
-        val nearest = points.nearestTo(target) { it.latLng!! } ?: return null
-        return nearest.takeIf { it.latLng!!.distanceKmTo(target) <= maxDistanceKm }
+        val nearest = points.nearestTo(target) { it.latLng } ?: return null
+        return nearest.takeIf { it.latLng.distanceKmTo(target) <= maxDistanceKm }?.bjd
     }
 
     /**
@@ -50,12 +50,18 @@ object BjdMatcher {
 
     private val bjdList: List<BjdData> by lazy { BjdCsvReader.read() }
 
+    /** 좌표가 있는 법정동. 걸러 낸 결과를 타입으로 남겨 !!를 쓰지 않는다 */
+    private class Located(val bjd: BjdData, val latLng: LatLng)
+
     /** 매칭 대상(latLng가 있는 항목). 호출마다 걸러내지 않도록 한 번만 만든다. */
-    private val points: List<BjdData> by lazy { bjdList.filter { it.latLng != null } }
+    private val points: List<Located> by lazy {
+        bjdList.mapNotNull { bjd -> bjd.latLng?.let { Located(bjd, it) } }
+    }
 
     /** 검색 대상. 좌표가 있는 읍면동만 넣는다 (시도·시군구 줄에는 좌표가 없다) */
     private val searchEntries: List<SearchEntry> by lazy {
-        points.mapNotNull { bjd ->
+        points.mapNotNull { located ->
+            val bjd = located.bjd
             val dong = bjd.dongGroup ?: return@mapNotNull null
             val fullName = listOfNotNull(bjd.doGroup.name, bjd.guGroup?.name, dong.name)
                 .joinToString(" ")
