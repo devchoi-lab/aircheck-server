@@ -43,6 +43,10 @@ class WeatherSummaryApiIntegrationTest(
         assertEquals("CLEAR", body.path("current").path("condition").asText())
         assertTrue(body.path("hourly").size() > 0)
 
+        // 앱은 이 둘로 오늘 예보를 찾는다. daily의 첫 날이 today여야 한다 (#215)
+        assertEquals("Asia/Seoul", body.path("timeZone").asText())
+        assertEquals(body.path("today").asText(), body.path("daily").path(0).path("date").asText())
+
         val today = body.path("daily").path(0)
         assertEquals(12.0, today.path("minTemperature").asDouble())
         assertEquals(24.0, today.path("maxTemperature").asDouble())
