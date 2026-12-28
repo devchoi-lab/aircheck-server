@@ -3,21 +3,19 @@ package com.seriouschoi.aircheck.core.domain.mapper
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.model.weather.CurrentWeather
+import com.seriouschoi.aircheck.core.domain.model.weather.KST
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import com.seriouschoi.aircheck.core.domain.model.weather.mostImpactful
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /*
  * 기상청 원본 → 날씨 요약(현재·시간별·일별) 맵핑 (#196에서 GetWeatherSummaryUseCase에서 분리).
  * 빈 시각 채우기, 단기·중기 선택 같은 규칙이 섞인 맵핑이다. 외부 호출 없는 순수 함수만 둔다.
  */
-
-private val KST: ZoneId = ZoneId.of("Asia/Seoul")
 
 /** 시간별 예보 개수 (현재 시각 포함) */
 private const val HOURLY_COUNT = 48L
@@ -67,7 +65,8 @@ internal fun hourlyWeather(
 }
 
 /**
- * 오늘부터 날짜별 예보. 단기와 중기를 합친다.
+ * [today]부터 날짜별 예보. 단기와 중기를 합친다.
+ * [today]는 받는다. 응답의 오늘과 자르는 기준을 같은 값으로 두려고 (#215).
  *
  * 단기 최저·최고기온은 최신 발표에 없으면(지난 시각) 그날 첫 발표([dayStartItems])에서 채운다.
  * 날씨·강수확률은 최신 발표의 남은 시각만 본다. 지나간 새벽 비가 오늘 날씨를 덮지 않게.
@@ -81,9 +80,8 @@ internal fun dailyWeather(
     dayStartItems: List<KmaVilageFcstItem>,
     midLand: KmaMidLandFcst?,
     midTa: KmaMidTa?,
-    now: Instant
+    today: LocalDate
 ): List<WeatherSummary.Daily> {
-    val today = now.atZone(KST).toLocalDate()
     val shortByDate = items.groupBy { it.forecastTime.atZone(KST).toLocalDate() }
     val dayStartByDate = dayStartItems.groupBy { it.forecastTime.atZone(KST).toLocalDate() }
     val midLandByDate = midLand?.days.orEmpty().associateBy { it.date }

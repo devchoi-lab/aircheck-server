@@ -4,6 +4,7 @@ import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurement
 import com.seriouschoi.aircheck.core.domain.model.error.DataError
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
@@ -17,6 +18,9 @@ import java.time.LocalDate
  * 실패한 항목은 비우고 [errors]에 이유를 담는다.
  *
  * @param locationName 법정동명
+ * @param timeZone 예보 지역의 시간대 (#215). 앱은 시각을 이 시간대로 보여 준다
+ * @param today 예보 지역의 오늘 날짜 (#215). [daily]를 이 날부터 자른다.
+ *   앱은 기기 시계 대신 이 값으로 오늘 예보를 찾는다
  * @param current 현재 날씨. 초단기실황이 실패하면 null
  * @param airQuality 대기질. 조회가 실패하면 null
  * @param hourly 현재 정시부터 최대 48시간. 단기예보가 실패하면 비어 있다
@@ -25,6 +29,8 @@ import java.time.LocalDate
  */
 data class WeatherSummary(
     val locationName: String,
+    val timeZone: ZoneId,
+    val today: LocalDate,
     val current: CurrentWeather?,
     val airQuality: Air?,
     val hourly: List<Hourly>,
@@ -61,7 +67,7 @@ data class WeatherSummary(
      * @param precipitationProbability 그날 강수확률 중 가장 높은 값 (%)
      */
     data class Daily(
-        /** 날짜 (KST) */
+        /** 날짜 ([timeZone] 기준) */
         val date: LocalDate,
         val condition: WeatherCondition?,
         val precipitationProbability: Int?,

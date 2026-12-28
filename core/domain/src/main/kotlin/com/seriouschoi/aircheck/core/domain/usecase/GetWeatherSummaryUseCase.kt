@@ -9,6 +9,7 @@ import com.seriouschoi.aircheck.core.domain.model.air.measurements
 import com.seriouschoi.aircheck.core.domain.model.air.worstMeasurement
 import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
 import com.seriouschoi.aircheck.core.domain.model.error.toDataError
+import com.seriouschoi.aircheck.core.domain.model.weather.KST
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
@@ -21,7 +22,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.time.Instant
-import java.time.ZoneId
 
 /**
  * 기상청 원본과 대기질로 날씨 요약을 만든다. (#184)
@@ -81,6 +81,8 @@ class GetWeatherSummaryUseCase @Inject constructor(
         return Result.success(
             WeatherSummary(
                 locationName = location.name,
+                timeZone = KST,
+                today = today,
                 current = ncst.getOrNull()?.let { currentWeather(it, forecastItems, now) },
                 airQuality = air.getOrNull()?.let {
                     WeatherSummary.Air(it.worstMeasurement(), it.measurements())
@@ -91,15 +93,13 @@ class GetWeatherSummaryUseCase @Inject constructor(
                     dayStartItems = vilageOfDay.getOrNull()?.items.orEmpty(),
                     midLand = midLand.getOrNull(),
                     midTa = midTa.getOrNull(),
-                    now = now
+                    today = today
                 ),
                 errors = errors
             )
         )
     }
 }
-
-private val KST: ZoneId = ZoneId.of("Asia/Seoul")
 
 /** 병렬로 받은 외부 조회 결과. 각각 실패해도 나머지는 채운다. */
 private data class Fetched(
