@@ -2,6 +2,7 @@ package com.seriouschoi.aircheck.core.domain.mapper
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.model.kma.*
+import com.seriouschoi.aircheck.core.domain.model.weather.CurrentWeather
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
 import com.seriouschoi.aircheck.core.domain.model.weather.mostImpactful
@@ -26,9 +27,9 @@ internal fun currentWeather(
     ncst: KmaUltraSrtNcst,
     items: List<KmaVilageFcstItem>,
     now: Instant
-): WeatherSummary.Current {
+): CurrentWeather {
     val nearest = items.minByOrNull { Duration.between(it.forecastTime, now).abs() }
-    return WeatherSummary.Current(
+    return CurrentWeather(
         observedAt = ncst.baseTime,
         condition = WeatherCondition.of(nearest?.sky, ncst.precipitationType),
         temperature = ncst.temperature,

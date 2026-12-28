@@ -7,7 +7,8 @@ import java.time.LocalDate
 
 /**
  * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
- * 현재·대기질·시간별·일별은 이 요약에서만 쓰여 하위 타입으로 중첩한다.
+ * 대기질·시간별·일별은 이 요약에서만 쓰여 하위 타입으로 중첩한다.
+ * 현재 날씨는 현재 날씨 API(#224)와 같이 써서 [CurrentWeather]로 따로 둔다.
  *
  * GET /api/v1/weather/summary 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다.
  * 도메인이 바깥(Swagger)을 모르게 @Schema는 붙이지 않는다. 문서에는 이름·타입만 나온다.
@@ -24,27 +25,12 @@ import java.time.LocalDate
  */
 data class WeatherSummary(
     val locationName: String,
-    val current: Current?,
+    val current: CurrentWeather?,
     val airQuality: Air?,
     val hourly: List<Hourly>,
     val daily: List<Daily>,
     val errors: List<DataError>
 ) {
-    /**
-     * 현재 날씨.
-     *
-     * @param observedAt 초단기실황 발표 시각 (UTC)
-     * @param condition 강수형태는 실황, 하늘상태는 현재와 가장 가까운 단기예보 시각 기준.
-     *   알 수 없으면 null
-     * @param feelsLike 체감온도. 기상청 산출 조건(겨울 풍속 등)이 안 맞으면 null
-     */
-    data class Current(
-        val observedAt: Instant,
-        val condition: WeatherCondition?,
-        val temperature: Double?,
-        val feelsLike: Double?
-    )
-
     /**
      * 대기질. (#209)
      *
