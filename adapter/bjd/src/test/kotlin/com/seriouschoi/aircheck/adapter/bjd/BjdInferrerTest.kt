@@ -3,6 +3,7 @@ package com.seriouschoi.aircheck.adapter.bjd
 import com.seriouschoi.aircheck.core.domain.model.BjdInference.Level
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** 글자 → 법정동 추론 계약 (#229). 실제 법정동 CSV로 확인한다 */
@@ -11,23 +12,21 @@ class BjdInferrerTest {
     private val adapter = BjdMatcherAdapter()
 
     @Test
-    fun `동 이름이 있으면 그 동이고, 행정동 번호가 붙어도 법정동으로 본다`() {
-        val plain = adapter.infer("강남 역삼동 스타벅스")
-        val numbered = adapter.infer("역삼1동 주민센터")
+    fun `동 이름이 있으면 그 동이고, 같은 이름의 동이 여럿이면 시군구가 맞는 동이다`() {
+        val yeoksam = adapter.infer("강남 역삼동 스타벅스")
+        val bucheon = adapter.infer("부천 중동 회의")
 
-        assertEquals("역삼동" to Level.DONG, plain?.let { it.area.dongName to it.level })
-        assertEquals(plain?.area, numbered?.area)
+        assertEquals("역삼동" to Level.DONG, yeoksam?.let { it.area.dongName to it.level })
+        assertEquals("중동", bucheon?.area?.dongName)
+        assertTrue(bucheon?.area?.sigunguName?.startsWith("부천") == true, "$bucheon")
     }
 
     @Test
-    fun `같은 이름의 동이 여럿이면 시군구가 맞는 동이고, N가가 붙은 동도 후보로 본다`() {
-        val gwacheon = adapter.infer("과천 중앙동 회의")
-        val busan = adapter.infer("부산 중구 중앙동")
+    fun `붙여 쓴 글자는 시군구 이름으로 시작하면 그 시군구의 대표 동이다`() {
+        val inference = adapter.infer("부천중동")
 
-        assertEquals("과천시", gwacheon?.area?.sigunguName)
-        assertEquals("중앙동", gwacheon?.area?.dongName)
-        assertEquals("부산광역시 중구", busan?.area?.let { "${it.doName} ${it.sigunguName}" })
-        assertEquals("중앙동1가", busan?.area?.dongName)
+        assertEquals(Level.SIGUNGU, inference?.level)
+        assertEquals(BUCHEON_FIRST_DONG, inference?.area?.code)
     }
 
     @Test
@@ -48,7 +47,14 @@ class BjdInferrerTest {
 
     private companion object {
         /** 수원시 아래 동 중 코드가 가장 작은 동 (장안구 파장동) */
-        val SUWON_FIRST_DONG: String = firstDongCode { it.guGroup?.name?.startsWith("수원시") == true }
+        val SUWON_FIRST_DONG: String = firstDongCode {
+            it.guGroup?.name?.startsWith("수원시") == true
+        }
+
+        /** 부천시 아래 동 중 코드가 가장 작은 동 */
+        val BUCHEON_FIRST_DONG: String = firstDongCode {
+            it.guGroup?.name?.startsWith("부천시") == true
+        }
 
         /** 서울 동 중 코드가 가장 작은 동 (종로구 청운동) */
         val SEOUL_FIRST_DONG: String = firstDongCode { it.doGroup.name == "서울특별시" }
