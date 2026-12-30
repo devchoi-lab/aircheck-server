@@ -1,6 +1,7 @@
 package com.seriouschoi.aircheck.core.domain.port
 
 import com.seriouschoi.aircheck.core.domain.model.BjdArea
+import com.seriouschoi.aircheck.core.domain.model.BjdInference
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
 
 /**
@@ -22,4 +23,12 @@ interface BjdPort {
      * 결과는 [limit]개까지. 찾은 것이 없으면 빈 목록.
      */
     fun search(query: String, limit: Int): List<BjdArea>
+
+    /**
+     * 글자에서 법정동 하나를 추론한다 (#229). 찾지 못하면 null.
+     *
+     * 동 → 시군구 → 시도 순으로 맞는 것을 찾고, 시군구·시도까지만 맞으면 대표 동을 준다.
+     * 대표 동은 그 시군구·시도에서 법정동 코드가 가장 작은 동이다. 같은 글자면 항상 같은 동이 나온다.
+     */
+    fun infer(text: String): BjdInference?
 }
