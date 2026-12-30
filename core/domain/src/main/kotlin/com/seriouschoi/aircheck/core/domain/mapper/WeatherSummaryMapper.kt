@@ -3,6 +3,7 @@ package com.seriouschoi.aircheck.core.domain.mapper
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
 import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.model.weather.CurrentWeather
+import com.seriouschoi.aircheck.core.domain.model.weather.HourlyWeather
 import com.seriouschoi.aircheck.core.domain.model.weather.KST
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherCondition
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
@@ -41,7 +42,7 @@ internal fun currentWeather(
  */
 internal fun hourlyWeather(
     items: List<KmaVilageFcstItem>, now: Instant
-): List<WeatherSummary.Hourly> {
+): List<HourlyWeather> {
     val last = items.maxOfOrNull { it.forecastTime } ?: return emptyList()
     val start = now.truncatedTo(ChronoUnit.HOURS)
     val end = minOf(start.plus(HOURLY_COUNT - 1, ChronoUnit.HOURS), last)
@@ -53,7 +54,7 @@ internal fun hourlyWeather(
         .mapNotNull { time ->
             byTime[time]?.let { previous = it }
             previous?.let { item ->
-                WeatherSummary.Hourly(
+                HourlyWeather(
                     time = time,
                     condition = WeatherCondition.of(item.sky, item.precipitationType),
                     temperature = item.temperature,
