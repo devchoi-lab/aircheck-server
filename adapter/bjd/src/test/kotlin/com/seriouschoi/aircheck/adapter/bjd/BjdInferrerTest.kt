@@ -30,7 +30,7 @@ class BjdInferrerTest {
     }
 
     @Test
-    fun `시군구·시도까지만 맞으면 그 안에서 법정동 코드가 가장 작은 대표 동이다`() {
+    fun `시군구·시도까지만 맞으면 그 안에서 법정동 코드 글자 순으로 첫 대표 동이다`() {
         val sigungu = adapter.infer("수원 출장")
         val sido = adapter.infer("서울(본사) 회의")
 
@@ -46,23 +46,23 @@ class BjdInferrerTest {
     }
 
     private companion object {
-        /** 수원시 아래 동 중 코드가 가장 작은 동 (장안구 파장동) */
+        /** 수원시 아래 동 중 코드 글자 순으로 첫 동 (장안구 파장동) */
         val SUWON_FIRST_DONG: String = firstDongCode {
             it.guGroup?.name?.startsWith("수원시") == true
         }
 
-        /** 부천시 아래 동 중 코드가 가장 작은 동 */
+        /** 부천시 아래 동 중 코드 글자 순으로 첫 동 */
         val BUCHEON_FIRST_DONG: String = firstDongCode {
             it.guGroup?.name?.startsWith("부천시") == true
         }
 
-        /** 서울 동 중 코드가 가장 작은 동 (종로구 청운동) */
+        /** 서울 동 중 코드 글자 순으로 첫 동 (종로구 청운동) */
         val SEOUL_FIRST_DONG: String = firstDongCode { it.doGroup.name == "서울특별시" }
 
         fun firstDongCode(filter: (BjdData) -> Boolean): String =
             BjdCsvReader.read()
                 .filter { it.dongGroup != null && it.latLng != null && filter(it) }
-                .minBy { it.code.toLong() }
+                .minBy { it.code }
                 .code
     }
 }
