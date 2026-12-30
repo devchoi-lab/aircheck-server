@@ -2,14 +2,14 @@ package com.seriouschoi.aircheck.core.domain.model.weather
 
 import com.seriouschoi.aircheck.core.domain.model.air.AirMeasurement
 import com.seriouschoi.aircheck.core.domain.model.error.DataError
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
  * 날씨 요약. 앱 날씨 화면에 필요한 값만 담는다. (#184)
- * 대기질·시간별·일별은 이 요약에서만 쓰여 하위 타입으로 중첩한다.
+ * 대기질·일별은 이 요약에서만 쓰여 하위 타입으로 중첩한다.
  * 현재 날씨는 현재 날씨 API(#224)와 같이 써서 [CurrentWeather]로 따로 둔다.
+ * 시간별 예보는 시간별 예보 API(#228)와 같이 써서 [HourlyWeather]로 따로 둔다.
  *
  * GET /api/v1/weather/summary 응답으로 그대로 나간다. 필드를 바꾸면 앱도 같이 바꿔야 한다.
  * 도메인이 바깥(Swagger)을 모르게 @Schema는 붙이지 않는다. 문서에는 이름·타입만 나온다.
@@ -33,7 +33,7 @@ data class WeatherSummary(
     val today: LocalDate,
     val current: CurrentWeather?,
     val airQuality: Air?,
-    val hourly: List<Hourly>,
+    val hourly: List<HourlyWeather>,
     val daily: List<Daily>,
     val errors: List<DataError>
 ) {
@@ -49,15 +49,6 @@ data class WeatherSummary(
     data class Air(
         val worst: AirMeasurement?,
         val measurements: List<AirMeasurement>
-    )
-
-    /** 한 시간의 예보. 기상청 예보에 없는 시각은 직전 시각의 예보로 채운다. */
-    data class Hourly(
-        /** 예보 시각 (UTC, 정시) */
-        val time: Instant,
-        val condition: WeatherCondition?,
-        val temperature: Double?,
-        val feelsLike: Double?
     )
 
     /**
