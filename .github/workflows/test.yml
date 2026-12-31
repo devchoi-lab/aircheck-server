@@ -1,8 +1,9 @@
 name: Test
 
-# 단위 테스트 / 통합 테스트
+# 단위 테스트 / 통합 테스트 / 정적 분석(detekt)
 # - PR(main 대상)에서 실행
 # - 배포 워크플로우(deploy-dev.yml, deploy.yml)에서 workflow_call로 재사용
+#   main에서도 돌아야 code scanning이 PR 경고를 main과 비교해 새 경고만 보인다
 on:
   pull_request:
     branches: [ main ]
@@ -63,3 +64,37 @@ jobs:
         with:
           name: integration-test-reports
           path: '**/build/reports/tests/'
+
+  detekt:
+    runs-on: ubuntu-latest
+    # detekt 결과를 code scanning에 올린다 (#237). 부르는 쪽(deploy-dev, deploy)도 같이 줘야 한다
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # 경고가 있어도 실패하지 않는다(ignoreFailures). 모듈별 결과는 merge.sarif로 합쳐진다
+      - name: Run detekt
+        run: ./gradlew detekt --no-daemon
+
+      # 경고를 PR 줄과 code scanning에 띄운다. 빌드는 막지 않는다 (앱 test.yml과 같은 방식)
+      # 포크 PR은 쓰기 권한이 없어 올리기만 실패한다
+      - name: Upload detekt SARIF
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: build/reports/detekt/merge.sarif
+          # 결과를 비교·덮어쓰는 칸 이름. 도구 이름으로 고정한다 (앱의 android-lint와 같은 이유)
+          category: detekt

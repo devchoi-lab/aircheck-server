@@ -1,0 +1,51 @@
+name: CodeQL
+
+# 보안 취약점 분석 (#237)
+# - 사용자 입력(컨트롤러 파라미터 등)이 SQL·파일 경로·로그 같은 위험한 곳까지 가는지 추적한다
+# - 결과는 code scanning에 올라가고, PR에는 새로 생긴 경고만 보인다
+# - 레포 설정의 "기본 설정" 대신 이 파일로 둔다. 설정을 레포 안에서 보고 바꿀 수 있게
+# - 공개 레포라 무료다
+on:
+  pull_request:
+    branches: [ main ]
+  # main에서도 돌아야 PR 경고를 main과 비교할 수 있다
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Kotlin은 컴파일하는 동안 코드를 읽어야 해서 직접 빌드한다(manual)
+      - name: Init CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+
+      # 빌드 캐시를 쓰면 컴파일을 건너뛰어 CodeQL이 코드를 못 읽는다. 캐시 없이 컴파일만 한다
+      - name: Build
+        run: ./gradlew classes --no-daemon --no-build-cache --rerun-tasks
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: codeql-java-kotlin

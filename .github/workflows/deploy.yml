@@ -13,6 +13,10 @@ jobs:
   # 테스트 통과 후에만 이미지 빌드/배포 진행
   test:
     uses: ./.github/workflows/test.yml
+    # test.yml이 detekt 결과를 code scanning에 올린다 (#237)
+    permissions:
+      contents: read
+      security-events: write
 
   deploy:
     needs: test
