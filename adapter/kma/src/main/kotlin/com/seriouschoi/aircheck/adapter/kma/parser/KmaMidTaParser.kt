@@ -1,3 +1,6 @@
+// 기상청 응답 필드 이름(taMin3 등)의 "며칠 뒤"와 같은 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.adapter.kma.parser
 
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa

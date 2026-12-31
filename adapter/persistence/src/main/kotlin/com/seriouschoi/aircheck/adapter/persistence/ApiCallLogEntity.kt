@@ -1,6 +1,12 @@
 package com.seriouschoi.aircheck.adapter.persistence
 
-import jakarta.persistence.*
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.Index
+import jakarta.persistence.Table
 import java.time.LocalDateTime
 
 
@@ -29,6 +35,11 @@ class ApiCallLogEntity(
     @Column(nullable = false)
     val responseTimeMs: Long = 0,
     
-    @Column(length = 500)
+    @Column(length = ERROR_MESSAGE_LENGTH)
     val errorMessage: String? = null
-)
+) {
+    companion object {
+        // DB 열 길이. 저장할 때도 이 길이로 자른다
+        const val ERROR_MESSAGE_LENGTH = 500
+    }
+}

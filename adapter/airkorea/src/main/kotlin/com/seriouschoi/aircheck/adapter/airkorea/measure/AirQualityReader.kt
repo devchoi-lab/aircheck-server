@@ -127,7 +127,8 @@ class AirQualityReader(
             cache.getOrLoad("airkorea:measure:$stationName", AirKoreaItemDto::class.java, MEASURE_TTL) {
                 requestRawData(stationName)
             }
-        } catch (e: Exception) {
+        // 어떤 이유로 실패하든 이 측정소만 건너뛰고 주변 측정소로 채운다 (#240)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             log.error("측정소 {} 조회 실패: {}", stationName, e.message)
             null
         }
@@ -147,7 +148,8 @@ class AirQualityReader(
                 ver = "1.5"
             )
             json.decodeFromString<AirKoreaDto>(response)
-        } catch (e: Exception) {
+        // 실패를 기록하고 그대로 다시 던진다. 예외를 삼키지 않는다 (#240)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             apiUsagePort?.recordFailure(API_TYPE, e.message)
             throw e
         }

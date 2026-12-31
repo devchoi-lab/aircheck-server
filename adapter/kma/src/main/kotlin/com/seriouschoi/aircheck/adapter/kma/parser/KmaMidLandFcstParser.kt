@@ -1,3 +1,6 @@
+// 기상청 응답 필드 이름(wf3Am 등)의 "며칠 뒤"와 같은 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.adapter.kma.parser
 
 import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
@@ -34,6 +37,8 @@ internal fun parseMidLandFcst(item: MidLandFcstDto, base: LocalDateTime): KmaMid
 }
 
 /** 오전/오후를 나눠 준 날(3~7일 후) */
+// 응답이 날짜마다 다른 필드(wf3Am, wf4Am…)라 한 날짜의 값을 하나씩 받는다 (#240)
+@Suppress("LongParameterList")
 private fun splitDay(baseDate: LocalDate, offset: Long, rnAm: Int?, rnPm: Int?, wfAm: String?, wfPm: String?) =
     KmaMidLandFcstDay(
         date = baseDate.plusDays(offset),

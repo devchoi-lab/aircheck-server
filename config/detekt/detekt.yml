@@ -1,0 +1,13 @@
+# detekt 기본 규칙에서 바꾼 것만 적는다. 바꾼 이유도 같이 적는다 (#240)
+complexity:
+  LongParameterList:
+    # 기본값이 있는 파라미터는 부를 때 이름을 붙여 필요한 것만 넘기니, 길어도 읽기 어렵지 않다
+    ignoreDefaultParameters: true
+  CyclomaticComplexMethod:
+    # 한 줄짜리 when 분기(코드 대응표)는 읽기 어렵게 만들지 않으니 복잡도로 세지 않는다
+    ignoreSimpleWhenEntries: true
+
+style:
+  ReturnCount:
+    # 함수 앞에서 조건이 안 맞으면 바로 돌아가는 return은 세지 않는다
+    excludeGuardClauses: true

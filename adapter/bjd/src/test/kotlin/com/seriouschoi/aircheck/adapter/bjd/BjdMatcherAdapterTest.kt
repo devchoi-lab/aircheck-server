@@ -3,7 +3,9 @@ package com.seriouschoi.aircheck.adapter.bjd
 import com.seriouschoi.aircheck.adapter.bjd.TestLocations.FOREIGN_LOCATIONS
 import com.seriouschoi.aircheck.adapter.bjd.TestLocations.SEOUL_CITY_HALL_LAT
 import com.seriouschoi.aircheck.adapter.bjd.TestLocations.SEOUL_CITY_HALL_LNG
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**

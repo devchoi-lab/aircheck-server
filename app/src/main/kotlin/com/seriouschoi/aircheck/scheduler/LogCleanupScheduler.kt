@@ -25,7 +25,8 @@ class LogCleanupScheduler(
         try {
             val deletedCount = cleanupApiCallLogsUseCase.execute(RETENTION_DAYS)
             log.info("API 로그 정리 완료: ${deletedCount}건 삭제")
-        } catch (e: Exception) {
+        // 스케줄 작업의 맨 바깥이라, 어떤 실패든 로그로 남기고 다음 날 다시 돈다 (#240)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             log.error("API 로그 정리 실패: ${e.message}", e)
         }
     }

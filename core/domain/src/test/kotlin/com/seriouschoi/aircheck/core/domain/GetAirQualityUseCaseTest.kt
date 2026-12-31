@@ -1,15 +1,16 @@
 package com.seriouschoi.aircheck.core.domain
 
 import com.seriouschoi.aircheck.core.domain.exception.LocationNotFoundException
-import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.model.BjdLocation
+import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import com.seriouschoi.aircheck.core.domain.usecase.GetAirQualityUseCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class GetAirQualityUseCaseTest {

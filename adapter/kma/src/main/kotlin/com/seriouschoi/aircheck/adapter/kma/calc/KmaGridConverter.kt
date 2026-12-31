@@ -1,3 +1,6 @@
+// 기상청 격자 변환 공식(람베르트 정각원추도법)의 계수라 공식 문서와 같은 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.adapter.kma.calc
 
 import kotlin.math.PI

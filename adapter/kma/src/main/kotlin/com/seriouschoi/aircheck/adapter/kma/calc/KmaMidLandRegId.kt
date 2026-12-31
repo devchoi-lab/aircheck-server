@@ -1,3 +1,6 @@
+// 법정동 코드와 기상청 예보구역 코드의 대응표라 코드 값을 그대로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.adapter.kma.calc
 
 /**
@@ -24,7 +27,9 @@ internal fun toMidLandRegId(doCode: Long, sigunguCode: Long): String = when (doC
     2600000000L -> "11H20000" // 부산광역시
     3100000000L -> "11H20000" // 울산광역시
     4800000000L -> "11H20000" // 경상남도
-    else         -> "11B00000" // fallback
+    // 모르는 도 코드는 법정동 데이터와 이 표가 어긋났다는 뜻이다(행정구역 개편 등).
+    // 서울·경기 예보로 대신하면 아무도 모르고 지나가서 예외로 드러낸다 (#240)
+    else -> error("중기육상예보 예보구역을 모르는 도 코드: $doCode")
 }
 
 private fun gangwonLandRegId(sigunguCode: Long): String {

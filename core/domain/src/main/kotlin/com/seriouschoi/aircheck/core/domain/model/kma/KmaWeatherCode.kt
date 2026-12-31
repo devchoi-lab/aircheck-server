@@ -1,3 +1,6 @@
+// 기상청 코드표(SKY·PTY)의 값이라 코드 값을 그대로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.core.domain.model.kma
 
 /**

@@ -22,8 +22,8 @@ class AirKoreaConfig(
             .baseUrl(baseUrl)
             .defaultHeader("User-Agent", "AirCheckServer/1.0")
             .requestFactory(SimpleClientHttpRequestFactory().apply {
-                setConnectTimeout(10_000)
-                setReadTimeout(30_000)
+                setConnectTimeout(CONNECT_TIMEOUT_MS)
+                setReadTimeout(MEASURE_READ_TIMEOUT_MS)
             })
             .build()
         return HttpServiceProxyFactory
@@ -38,13 +38,20 @@ class AirKoreaConfig(
             .baseUrl(stationUrl)
             .defaultHeader("User-Agent", "AirCheckServer/1.0")
             .requestFactory(SimpleClientHttpRequestFactory().apply {
-                setConnectTimeout(10_000)
-                setReadTimeout(60_000)
+                setConnectTimeout(CONNECT_TIMEOUT_MS)
+                setReadTimeout(STATION_READ_TIMEOUT_MS)
             })
             .build()
         return HttpServiceProxyFactory
             .builderFor(RestClientAdapter.create(restClient))
             .build()
             .createClient(StationApi::class.java)
+    }
+
+    private companion object {
+        const val CONNECT_TIMEOUT_MS = 10_000
+        const val MEASURE_READ_TIMEOUT_MS = 30_000
+        // 측정소 목록 API는 응답이 커서 더 기다린다
+        const val STATION_READ_TIMEOUT_MS = 60_000
     }
 }

@@ -54,8 +54,13 @@ data class ApiUsageStats(
     val failCount: Long,
     val avgResponseTimeMs: Long
 ) {
+    /** 성공률(%). 0~100 */
     val successRate: Double
-        get() = if (callCount > 0) successCount.toDouble() / callCount * 100 else 0.0
+        get() = if (callCount > 0) successCount.toDouble() / callCount * PERCENT else 0.0
+
+    private companion object {
+        const val PERCENT = 100
+    }
 }
 
 /**

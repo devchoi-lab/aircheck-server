@@ -22,7 +22,8 @@ internal fun <T> runWithUsage(apiType: String, apiUsagePort: ApiUsagePort?, bloc
         apiUsagePort?.recordSuccess(apiType, elapsed)
         usageLogger.debug { "$apiType success (${elapsed}ms)" }
         result
-    } catch (e: Exception) {
+    // 실패를 기록하고 그대로 다시 던진다. 예외를 삼키지 않는다 (#240)
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         apiUsagePort?.recordFailure(apiType, e.message)
         usageLogger.error(e) { "$apiType failed: ${e.message}" }
         throw e

@@ -8,20 +8,24 @@ import com.seriouschoi.aircheck.core.domain.model.air.AirQuality
 import com.seriouschoi.aircheck.core.domain.model.air.measurements
 import com.seriouschoi.aircheck.core.domain.model.air.worstMeasurement
 import com.seriouschoi.aircheck.core.domain.model.error.DataErrorTarget
+import com.seriouschoi.aircheck.core.domain.model.error.DataError
 import com.seriouschoi.aircheck.core.domain.model.error.toDataError
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcst
 import com.seriouschoi.aircheck.core.domain.model.weather.KST
 import com.seriouschoi.aircheck.core.domain.model.weather.WeatherSummary
-import com.seriouschoi.aircheck.core.domain.model.kma.*
 import com.seriouschoi.aircheck.core.domain.port.AirQualityPort
 import com.seriouschoi.aircheck.core.domain.port.BjdPort
 import com.seriouschoi.aircheck.core.domain.port.KmaRawWeatherPort
 import jakarta.inject.Inject
 import jakarta.inject.Named
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
-import java.time.Instant
 
 /**
  * 기상청 원본과 대기질로 날씨 요약을 만든다. (#184)
@@ -63,42 +67,63 @@ class GetWeatherSummaryUseCase @Inject constructor(
                 midLand.await(), midTa.await(), air.await()
             )
         }
-        val (ncst, vilage, vilageOfDay, midLand, midTa, air) = fetched
 
-        val errors = listOfNotNull(
-            ncst.toDataError(DataErrorTarget.ULTRA_SRT_NCST, log, "초단기실황 조회 실패 (lat=$lat, lng=$lng)"),
-            vilage.toDataError(DataErrorTarget.VILAGE_FCST, log, "단기예보 조회 실패 (lat=$lat, lng=$lng)"),
-            vilageOfDay.toDataError(
-                DataErrorTarget.VILAGE_FCST_OF_DAY, log,
-                "오늘 단기예보 조회 실패 (lat=$lat, lng=$lng)"
-            ),
-            midLand.toDataError(DataErrorTarget.MID_LAND_FORECAST, log, "중기육상예보 조회 실패 (lat=$lat, lng=$lng)"),
-            midTa.toDataError(DataErrorTarget.MID_TA_FORECAST, log, "중기기온예보 조회 실패 (lat=$lat, lng=$lng)"),
-            air.toDataError(DataErrorTarget.AIR_QUALITY, log, "대기질 조회 실패 (lat=$lat, lng=$lng)")
-        )
+        val errors = dataErrors(fetched, lat, lng)
 
-        val forecastItems = vilage.getOrNull()?.items.orEmpty()
+        val forecastItems = fetched.vilage.getOrNull()?.items.orEmpty()
         return Result.success(
             WeatherSummary(
                 locationName = location.name,
                 timeZone = KST,
                 today = today,
-                current = ncst.getOrNull()?.let { currentWeather(it, forecastItems, now) },
-                airQuality = air.getOrNull()?.let {
+                current = fetched.ncst.getOrNull()?.let { currentWeather(it, forecastItems, now) },
+                airQuality = fetched.air.getOrNull()?.let {
                     WeatherSummary.Air(it.worstMeasurement(), it.measurements())
                 },
                 hourly = hourlyWeather(forecastItems, now),
                 daily = dailyWeather(
                     items = forecastItems,
-                    dayStartItems = vilageOfDay.getOrNull()?.items.orEmpty(),
-                    midLand = midLand.getOrNull(),
-                    midTa = midTa.getOrNull(),
+                    dayStartItems = fetched.vilageOfDay.getOrNull()?.items.orEmpty(),
+                    midLand = fetched.midLand.getOrNull(),
+                    midTa = fetched.midTa.getOrNull(),
                     today = today
                 ),
                 errors = errors
             )
         )
     }
+
+    /** 조회마다 실패한 것만 [DataError]로 모은다. 실패 로그도 여기서 남긴다. */
+    private fun dataErrors(
+        fetched: Fetched,
+        lat: Double,
+        lng: Double
+    ): List<DataError> = listOfNotNull(
+        fetched.ncst.toDataError(
+            DataErrorTarget.ULTRA_SRT_NCST, log,
+            "초단기실황 조회 실패 (lat=$lat, lng=$lng)"
+        ),
+        fetched.vilage.toDataError(
+            DataErrorTarget.VILAGE_FCST, log,
+            "단기예보 조회 실패 (lat=$lat, lng=$lng)"
+        ),
+        fetched.vilageOfDay.toDataError(
+            DataErrorTarget.VILAGE_FCST_OF_DAY, log,
+            "오늘 단기예보 조회 실패 (lat=$lat, lng=$lng)"
+        ),
+        fetched.midLand.toDataError(
+            DataErrorTarget.MID_LAND_FORECAST, log,
+            "중기육상예보 조회 실패 (lat=$lat, lng=$lng)"
+        ),
+        fetched.midTa.toDataError(
+            DataErrorTarget.MID_TA_FORECAST, log,
+            "중기기온예보 조회 실패 (lat=$lat, lng=$lng)"
+        ),
+        fetched.air.toDataError(
+            DataErrorTarget.AIR_QUALITY, log,
+            "대기질 조회 실패 (lat=$lat, lng=$lng)"
+        )
+    )
 }
 
 /** 병렬로 받은 외부 조회 결과. 각각 실패해도 나머지는 채운다. */

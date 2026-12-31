@@ -1,3 +1,6 @@
+// 기상청 체감온도 공식의 계수라 주석의 공식과 같은 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.core.domain.calc
 
 /**
