@@ -36,7 +36,7 @@ jobs:
 
       # Kotlin은 컴파일하는 동안 코드를 읽어야 해서 직접 빌드한다(manual)
       - name: Init CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin
           build-mode: manual
@@ -46,6 +46,6 @@ jobs:
         run: ./gradlew classes --no-daemon --no-build-cache --rerun-tasks
 
       - name: Analyze
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: codeql-java-kotlin

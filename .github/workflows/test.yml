@@ -93,7 +93,7 @@ jobs:
       - name: Upload detekt SARIF
         if: ${{ !cancelled() }}
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: build/reports/detekt/merge.sarif
           # 결과를 비교·덮어쓰는 칸 이름. 도구 이름으로 고정한다 (앱의 android-lint와 같은 이유)
