@@ -22,6 +22,8 @@ java-jwt = "4.4.0"
 jwks-rsa = "0.22.1"
 kotlin-logging = "3.0.5"
 wiremock = "3.9.2"
+# 정적 분석 (#237). 1.23.x는 Kotlin 1.9 코드를 분석할 수 있다
+detekt = "1.23.8"
 
 [libraries]
 # BOM. build.gradle.kts의 dependencyManagement가 가져온다.
@@ -68,3 +70,4 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kotlin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 dependency-management = { id = "io.spring.dependency-management", version.ref = "dependency-management" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
