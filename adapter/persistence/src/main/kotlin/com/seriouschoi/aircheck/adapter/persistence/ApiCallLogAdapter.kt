@@ -28,7 +28,7 @@ class ApiCallLogAdapter(
         val entity = ApiCallLogEntity(
             apiType = apiType,
             success = false,
-            errorMessage = errorMessage?.take(500)
+            errorMessage = errorMessage?.take(ApiCallLogEntity.ERROR_MESSAGE_LENGTH)
         )
         repository.save(entity)
     }

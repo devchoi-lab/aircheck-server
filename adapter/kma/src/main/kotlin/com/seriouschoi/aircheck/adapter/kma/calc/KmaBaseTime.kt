@@ -1,8 +1,12 @@
+// 기상청 발표 시각(시)이라 기상청 안내와 같은 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.adapter.kma.calc
 
 import com.seriouschoi.aircheck.adapter.kma.common.KST_ZONE
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** 초단기실황 base_date/base_time 계산 ([kstNow]는 KST 기준 현재 시각. 테스트에서 시각을 고정하려고 인자로 받는다) */
 internal fun calculateBaseDateTime(kstNow: LocalDateTime = LocalDateTime.now(KST_ZONE)): Pair<String, String> {
@@ -12,12 +16,14 @@ internal fun calculateBaseDateTime(kstNow: LocalDateTime = LocalDateTime.now(KST
 }
 
 /** 단기예보 base_date/base_time 계산 (발표시각: 02·05·08·11·14·17·20·23시) */
-internal fun calculateVilageFcstBaseDateTime(kstNow: LocalDateTime = LocalDateTime.now(KST_ZONE)): Pair<String, String> {
+internal fun calculateVilageFcstBaseDateTime(
+    kstNow: LocalDateTime = LocalDateTime.now(KST_ZONE)
+): Pair<String, String> {
     val baseTimes = listOf(2, 5, 8, 11, 14, 17, 20, 23)
     val baseHour = baseTimes.lastOrNull { it <= kstNow.hour - 1 } ?: 23
     val base = if (baseHour == 23 && kstNow.hour < 23) kstNow.minusDays(1).withHour(23) else kstNow.withHour(baseHour)
     return base.format(DateTimeFormatter.ofPattern("yyyyMMdd")) to
-            String.format("%02d00", baseHour)
+            "%02d00".format(Locale.ROOT, baseHour)
 }
 
 /**

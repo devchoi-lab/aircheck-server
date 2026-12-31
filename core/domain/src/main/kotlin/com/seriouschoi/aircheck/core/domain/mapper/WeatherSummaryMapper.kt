@@ -1,7 +1,13 @@
 package com.seriouschoi.aircheck.core.domain.mapper
 
 import com.seriouschoi.aircheck.core.domain.calc.calculateFeelsLike
-import com.seriouschoi.aircheck.core.domain.model.kma.*
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidLandFcstDay
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTa
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaMidTaDay
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaUltraSrtNcst
+import com.seriouschoi.aircheck.core.domain.model.kma.KmaVilageFcstItem
+import com.seriouschoi.aircheck.core.domain.model.kma.MidLandWeatherType
 import com.seriouschoi.aircheck.core.domain.model.weather.CurrentWeather
 import com.seriouschoi.aircheck.core.domain.model.weather.HourlyWeather
 import com.seriouschoi.aircheck.core.domain.model.weather.KST
@@ -92,8 +98,8 @@ internal fun dailyWeather(
         .filter { it >= today }
         .sorted()
         .mapNotNull { date ->
-            val short = shortByDate[date]?.let { it: List<KmaVilageFcstItem> ->
-                shortDay(it, dayStartByDate[date].orEmpty())
+            val short = shortByDate[date]?.let { items ->
+                shortDay(items, dayStartByDate[date].orEmpty())
             }
             val mid = midDay(
                 date = date,

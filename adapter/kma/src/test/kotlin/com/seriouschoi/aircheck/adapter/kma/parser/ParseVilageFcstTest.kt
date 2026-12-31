@@ -8,13 +8,19 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
+import java.util.Locale
 
 /**
  * parseVilageFcst 테스트. 예보 시각별로 묶기만 하고, 기상청 값을 가공하지 않으며, 값이 없으면 null이어야 한다.
  */
 class ParseVilageFcstTest {
 
-    private fun row(category: String, value: String, fcstDate: String = "20260320", fcstTime: String = "1500") = FcstDto(
+    private fun row(
+        category: String,
+        value: String,
+        fcstDate: String = "20260320",
+        fcstTime: String = "1500"
+    ) = FcstDto(
         baseDate = "20260320", baseTime = "1400", category = category,
         fcstDate = fcstDate, fcstTime = fcstTime, fcstValue = value, nx = 60, ny = 127
     )
@@ -51,7 +57,8 @@ class ParseVilageFcstTest {
     fun `예보 시각 오름차순으로 정렬하고 개수를 자르지 않는다`() {
         val rows = (0 until 60).map { h ->
             val day = 20 + h / 24
-            row("TMP", "10", fcstDate = "202603$day", fcstTime = String.format("%02d00", h % 24))
+            val time = "%02d00".format(Locale.ROOT, h % 24)
+            row("TMP", "10", fcstDate = "202603$day", fcstTime = time)
         }.reversed()
 
         val result = parseVilageFcst(rows)

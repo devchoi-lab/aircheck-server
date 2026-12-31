@@ -1,3 +1,6 @@
+// 날씨 상태 사이의 순서(impact)만 뜻하는 값이라 숫자로 둔다 (#240)
+@file:Suppress("MagicNumber")
+
 package com.seriouschoi.aircheck.core.domain.model.weather
 
 import com.seriouschoi.aircheck.core.domain.model.kma.MidLandWeatherType

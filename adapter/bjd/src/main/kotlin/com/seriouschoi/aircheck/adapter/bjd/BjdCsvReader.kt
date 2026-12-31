@@ -12,6 +12,18 @@ internal object BjdCsvReader {
 
     private const val CSV = "/bjd-lat-lng.csv"
 
+    // CSV 열 순서: code,doCode,doName,guCode,guName,dongCode,dongName,lat,lng
+    private const val CODE = 0
+    private const val DO_CODE = 1
+    private const val DO_NAME = 2
+    private const val GU_CODE = 3
+    private const val GU_NAME = 4
+    private const val DONG_CODE = 5
+    private const val DONG_NAME = 6
+    private const val LAT = 7
+    private const val LNG = 8
+    private const val COLUMN_COUNT = 9
+
     /** bjd-lat-lng.csv: code, doCode, doName, guCode, guName, dongCode, dongName, lat, lng */
     fun read(): List<BjdData> {
         val stream = BjdCsvReader::class.java.getResourceAsStream(CSV)
@@ -24,18 +36,20 @@ internal object BjdCsvReader {
         }
     }
 
+    // 형식이 맞지 않는 줄은 그 자리에서 null로 끝낸다 (#240)
+    @Suppress("ReturnCount")
     private fun parse(p: List<String>): BjdData? {
-        if (p.size < 9) return null
-        val lat = p[7].toDoubleOrNull()
-        val lng = p[8].toDoubleOrNull()
+        if (p.size < COLUMN_COUNT) return null
+        val lat = p[LAT].toDoubleOrNull()
+        val lng = p[LNG].toDoubleOrNull()
         return BjdData(
-            code = p[0],
-            doGroup = BjdGroup(name = p[2], code = p[1].toLongOrNull() ?: return null),
-            guGroup = if (p[3].isNotBlank()) {
-                BjdGroup(name = p[4], code = p[3].toLongOrNull() ?: return null)
+            code = p[CODE],
+            doGroup = BjdGroup(name = p[DO_NAME], code = p[DO_CODE].toLongOrNull() ?: return null),
+            guGroup = if (p[GU_CODE].isNotBlank()) {
+                BjdGroup(name = p[GU_NAME], code = p[GU_CODE].toLongOrNull() ?: return null)
             } else null,
-            dongGroup = if (p[5].isNotBlank()) {
-                BjdGroup(name = p[6], code = p[5].toLongOrNull() ?: return null)
+            dongGroup = if (p[DONG_CODE].isNotBlank()) {
+                BjdGroup(name = p[DONG_NAME], code = p[DONG_CODE].toLongOrNull() ?: return null)
             } else null,
             latLng = if (lat != null && lng != null) LatLng(lat, lng) else null
         )

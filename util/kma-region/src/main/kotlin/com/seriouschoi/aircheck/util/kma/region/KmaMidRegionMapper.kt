@@ -43,6 +43,12 @@ object KmaMidRegionMapper {
     private const val LAND_CSV = "/mid-land-region-latlon.csv"
     private const val TA_CSV = "/mid-region-latlon.csv"
 
+    // 두 CSV의 열 순서: regId,name,lat,lng
+    private const val REG_ID = 0
+    private const val LAT = 2
+    private const val LNG = 3
+    private const val COLUMN_COUNT = 4
+
     private data class Region(val regId: String, val lat: Double, val lng: Double)
 
     private val landRegions: List<Region> by lazy { loadLandRegions() }
@@ -57,10 +63,10 @@ object KmaMidRegionMapper {
                 .filter { it.isNotBlank() }
                 .mapNotNull { line ->
                     val parts = line.split(",")
-                    if (parts.size < 4) return@mapNotNull null
-                    val regId = parts[0]
-                    val lat = parts[2].toDoubleOrNull() ?: return@mapNotNull null
-                    val lng = parts[3].toDoubleOrNull() ?: return@mapNotNull null
+                    if (parts.size < COLUMN_COUNT) return@mapNotNull null
+                    val regId = parts[REG_ID]
+                    val lat = parts[LAT].toDoubleOrNull() ?: return@mapNotNull null
+                    val lng = parts[LNG].toDoubleOrNull() ?: return@mapNotNull null
                     Region(regId, lat, lng)
                 }
                 .toList()
@@ -76,10 +82,10 @@ object KmaMidRegionMapper {
                 .filter { it.isNotBlank() }
                 .mapNotNull { line ->
                     val parts = line.split(",")
-                    if (parts.size < 4) return@mapNotNull null
-                    val regId = parts[0]
-                    val lat = parts[2].toDoubleOrNull() ?: return@mapNotNull null
-                    val lng = parts[3].toDoubleOrNull() ?: return@mapNotNull null
+                    if (parts.size < COLUMN_COUNT) return@mapNotNull null
+                    val regId = parts[REG_ID]
+                    val lat = parts[LAT].toDoubleOrNull() ?: return@mapNotNull null
+                    val lng = parts[LNG].toDoubleOrNull() ?: return@mapNotNull null
                     Region(regId, lat, lng)
                 }
                 .toList()

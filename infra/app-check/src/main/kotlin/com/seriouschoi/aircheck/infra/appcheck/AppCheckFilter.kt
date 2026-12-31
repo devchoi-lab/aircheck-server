@@ -36,6 +36,14 @@ class AppCheckFilter(
         private const val HEADER_APP_CHECK = "X-Firebase-AppCheck"
         private const val JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks"
         private const val ISSUER_PREFIX = "https://firebaseappcheck.googleapis.com/"
+
+        // JWKS 공개키 캐시: 키 최대 10개를 24시간 둔다
+        private const val JWKS_CACHE_SIZE = 10L
+        private const val JWKS_CACHE_HOURS = 24L
+        // JWKS 서버에 묻는 횟수 제한: 분당 10회
+        private const val JWKS_RATE_LIMIT_PER_MINUTE = 10L
+        // 서버와 기기 시계가 어긋나도 토큰 시각을 60초까지 봐준다
+        private const val TOKEN_LEEWAY_SECONDS = 60L
         
         // 검증 제외 경로 (관리용만)
         private val EXCLUDED_PATHS = listOf(
@@ -48,14 +56,16 @@ class AppCheckFilter(
     
     // JWKS Provider (캐싱 + 자동 갱신)
     private val jwkProvider = JwkProviderBuilder(URL(JWKS_URL))
-        .cached(10, 24, TimeUnit.HOURS)  // 최대 10개 키, 24시간 캐시
-        .rateLimited(10, 1, TimeUnit.MINUTES)  // 분당 10회 제한
+        .cached(JWKS_CACHE_SIZE, JWKS_CACHE_HOURS, TimeUnit.HOURS)
+        .rateLimited(JWKS_RATE_LIMIT_PER_MINUTE, 1, TimeUnit.MINUTES)
         .build()
     
     init {
         log.info("[AppCheck] 필터 초기화 (enabled={}, projectNumber={})", isEnabled, projectNumber)
     }
 
+    // 거절한 요청은 바로 끝내야 다음 필터로 넘어가지 않는다 (#240)
+    @Suppress("ReturnCount")
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -104,6 +114,8 @@ class AppCheckFilter(
      * 2. JWKS에서 공개키로 서명 검증
      * 3. issuer, audience, 만료시간 확인
      */
+    // 검증 단계마다 실패하면 바로 false로 끝낸다 (#240)
+    @Suppress("ReturnCount")
     private fun verifyToken(token: String): Boolean {
         return try {
             // JWT 디코딩 (검증 전)
@@ -116,7 +128,7 @@ class AppCheckFilter(
             // 알고리즘 설정 및 검증
             val algorithm = Algorithm.RSA256(publicKey, null)
             val verifier = JWT.require(algorithm)
-                .acceptLeeway(60)  // 60초 여유
+                .acceptLeeway(TOKEN_LEEWAY_SECONDS)
                 .build()
             
             // 서명 검증
@@ -139,7 +151,8 @@ class AppCheckFilter(
             
             log.debug("[AppCheck] 검증 성공: iss={}, sub={}", issuer, verified.subject)
             true
-        } catch (e: Exception) {
+        // 디코딩·공개키·서명 중 어디서 실패하든 무효한 토큰으로 본다 (#240)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             log.warn("[AppCheck] 검증 실패: {}", e.message)
             false
         }

@@ -54,6 +54,8 @@ subprojects {
     apply(plugin = "io.gitlab.arturbosch.detekt")
     the<DetektExtension>().apply {
         buildUponDefaultConfig = true
+        // 기본 규칙에서 바꾼 것과 이유는 이 파일에 적는다 (#240)
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
         ignoreFailures = true
     }
     tasks.withType<Detekt> {

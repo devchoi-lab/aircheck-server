@@ -1,3 +1,6 @@
+// 기상청 API의 요청 파라미터를 그대로 옮긴 함수라 파라미터가 길다 (#240)
+@file:Suppress("LongParameterList")
+
 package com.seriouschoi.aircheck.adapter.kma.api
 
 import com.seriouschoi.aircheck.adapter.kma.calc.KmaGridConverter
