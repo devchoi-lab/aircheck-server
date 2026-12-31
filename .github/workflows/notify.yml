@@ -1,0 +1,67 @@
+name: Slack 알림
+
+# CI가 시작하고 끝날 때 슬랙에 한국어로 알린다 (#235)
+# - 앱 레포(devchoi-lab/aircheck)의 notify.yml과 같은 모양으로, 같은 채널에 보낸다.
+#   메시지 모양을 바꾸면 두 파일을 같이 바꾼다
+# - CI마다 단계를 붙이지 않고, CI 실행을 workflow_run으로 한곳에서 받는다
+# - workflow_run은 main에 있는 이 파일로 돈다. PR 코드를 받지(checkout) 않고
+#   실행 정보만 읽어서, 시크릿이 있어도 PR 코드가 그걸 쓸 수 없다
+# - Webhook URL은 레포 시크릿 SLACK_WEBHOOK_URL (앱 레포와 같은 주소)
+# - 메시지마다 커밋(시간·해시·메시지)을 보여서 시작과 끝을 커밋으로 짝짓는다
+# - Deploy Common은 다른 워크플로가 부르는 공용 워크플로라 따로 받지 않는다.
+#   Test도 배포 워크플로 안에서 불릴 때는 그 배포 알림에 포함된다
+on:
+  workflow_run:
+    workflows: [ "Test", "Deploy to Dev", "Deploy to Lightsail" ]
+    types: [ requested, completed ]
+
+permissions: {}
+
+jobs:
+  notify:
+    # 취소된 실행은 결과가 아니라서 끝은 알리지 않는다 (앱과 같음)
+    if: >-
+      ${{ github.event.action == 'requested'
+      || github.event.workflow_run.conclusion != 'cancelled' }}
+    runs-on: ubuntu-latest
+    env:
+      RESULT: >-
+        ${{ github.event.action == 'requested' && '▶️ 시작'
+        || github.event.workflow_run.conclusion == 'success' && '✅ 성공'
+        || github.event.workflow_run.conclusion == 'failure' && '❌ 실패'
+        || github.event.workflow_run.conclusion }}
+      REPO: ${{ github.event.repository.name }}
+      NAME: ${{ github.event.workflow_run.name }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+      # 표현식에는 문자열을 자르는 함수가 없어서 셸로 해시 7자리와 메시지 첫 줄을 만든다.
+      # 커밋 메시지는 env로만 넘긴다. 명령에 직접 끼우면 메시지 안의 글자가 명령으로 실행될 수 있다
+      # 커밋 시간은 한국 시간으로 보이고, 괄호에 UTC를 같이 적는다.
+      # TZ=KST-9는 시간대 데이터 없이 UTC+9를 뜻한다. 한국은 서머타임이 없어서 이걸로 충분하다
+      - name: Commit summary
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+          TIME: ${{ github.event.workflow_run.head_commit.timestamp }}
+        run: |
+          KST=$(TZ=KST-9 date -d "$TIME" '+%Y-%m-%d %H:%M')
+          UTC=$(date -u -d "$TIME" '+%H:%M')
+          echo "COMMIT_TIME=$KST ($UTC UTC)" >> "$GITHUB_ENV"
+          echo "COMMIT=${SHA:0:7} ${MESSAGE%%$'\n'*}" >> "$GITHUB_ENV"
+
+      - name: Send to Slack
+        uses: slackapi/slack-github-action@v4
+        env:
+          TEXT: |-
+            ${{ env.RESULT }}
+            ${{ env.REPO }} · ${{ env.NAME }} · ${{ env.BRANCH }}
+            ${{ env.COMMIT_TIME }}
+            ${{ env.COMMIT }}
+            <${{ env.URL }}|실행 보기>
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          # 메시지에 따옴표 등이 섞여도 JSON이 깨지지 않게 toJSON으로 감싼다
+          payload: |
+            text: ${{ toJSON(env.TEXT) }}
