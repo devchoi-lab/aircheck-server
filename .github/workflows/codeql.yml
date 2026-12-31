@@ -23,16 +23,18 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
+      # v6은 캐시를 상용 부품(별도 약관)으로 떼어 내서 MIT인 v5를 쓴다 (#239)
+      # v5 지원이 끝나면 v6 + cache-provider: basic(MIT)으로 옮긴다
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       # Kotlin은 컴파일하는 동안 코드를 읽어야 해서 직접 빌드한다(manual)
       - name: Init CodeQL
