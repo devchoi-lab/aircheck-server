@@ -14,7 +14,7 @@ import java.time.Instant
  * @param condition 강수형태는 실황, 하늘상태는 현재와 가장 가까운 단기예보 시각 기준.
  *   알 수 없으면 null
  * @param temperature 초단기실황 기온 (℃)
- * @param feelsLike 체감온도. 기상청 산출 조건(겨울 풍속 등)이 안 맞으면 null
+ * @param feelsLike 체감온도. 겨울철 산출 조건 밖이면 기온. 계산에 필요한 값이 없으면 null
  */
 data class CurrentWeather(
     val observedAt: Instant,

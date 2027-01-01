@@ -9,11 +9,12 @@ import org.junit.jupiter.api.Test
  * https://data.kma.go.kr/climate/windChill/selectWindChillChart.do
  *
  * 기대값은 코드 밖에서 같은 산출식으로 따로 계산한 값이다. (풍속은 m/s로 입력하고 공식에서는 km/h로 쓴다.)
- * 계산에 필요한 값이 없거나 산출 조건 밖이면 기본값을 가정하지 않고 null이어야 한다.
+ * 계산에 필요한 값이 없으면 기본값을 가정하지 않고 null이어야 한다.
+ * 겨울철 산출 조건 밖이면 기온을 그대로 쓴다. (#227)
  */
 class CalculateFeelsLikeTest {
 
-    // ── 겨울철 (10~4월): 기온 10℃ 이하, 풍속 1.3m/s 이상일 때만 산출 ─────────────────
+    // ── 겨울철 (10~4월): 기온 10℃ 이하, 풍속 1.3m/s 이상일 때 산출, 그 외에는 기온 ──────
 
     @Test
     fun `겨울철 기온 영하 10도 풍속 10m_s는, 체감온도를 계산한다`() {
@@ -48,8 +49,10 @@ class CalculateFeelsLikeTest {
     }
 
     @Test
-    fun `겨울철 기온이 10도를 넘으면, 산출하지 않고 null이다`() {
-        assertNull(
+    fun `겨울철 기온이 10도를 넘으면, 기온을 그대로 쓴다`() {
+        assertEquals(
+            /* expected = */ 10.1,
+            /* actual = */
             calculateFeelsLike(
                 month = JANUARY,
                 temp = 10.1,
@@ -60,8 +63,10 @@ class CalculateFeelsLikeTest {
     }
 
     @Test
-    fun `겨울철 풍속이 1_3m_s 미만이면, 산출하지 않고 null이다`() {
-        assertNull(
+    fun `겨울철 풍속이 1_3m_s 미만이면, 기온을 그대로 쓴다`() {
+        assertEquals(
+            /* expected = */ 5.0,
+            /* actual = */
             calculateFeelsLike(
                 month = JANUARY,
                 temp = 5.0,
@@ -150,8 +155,10 @@ class CalculateFeelsLikeTest {
 
     @Test
     fun `4월은 겨울철이고 5월은 여름철이다`() {
-        // 같은 입력(기온 20도, 풍속 2m/s, 습도 50%)이 4월에는 산출 조건 밖이고 5월에는 여름 식으로 계산된다.
-        assertNull(
+        // 같은 입력(기온 20도, 풍속 2m/s, 습도 50%)이 4월에는 산출 조건 밖이라 기온이고 5월에는 여름 식으로 계산된다.
+        assertEquals(
+            /* expected = */ 20.0,
+            /* actual = */
             calculateFeelsLike(
                 month = 4,
                 temp = 20.0,
@@ -187,7 +194,9 @@ class CalculateFeelsLikeTest {
             /* delta = */
             TOLERANCE
         )
-        assertNull(
+        assertEquals(
+            /* expected = */ 20.0,
+            /* actual = */
             calculateFeelsLike(
                 month = 10,
                 temp = 20.0,
