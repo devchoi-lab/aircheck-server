@@ -1,11 +1,9 @@
 plugins {
-    kotlin("jvm")
+    id("aircheck.domain")
 }
 
 dependencies {
-    // domain 의존 규칙: 바깥 라이브러리 버전이 바뀌어도 흔들리지 않게 순수 Java·Kotlin 위주로 둔다.
-    // - 허용: 언어 확장·표준 명세(kotlinx-coroutines, jakarta.inject), 프레임워크 없는 util:*
-    // - 금지: Spring, Jackson, JPA, Swagger, infra:* 등. 문서 설명은 feature 쪽 DTO에 붙인다 (#184, #198)
+    // domain 의존 규칙(허용·금지)은 build-logic/aircheck.domain에 있고, 어기면 빌드가 멈춘다 (#245)
 
     // DI 표준 어노테이션 (Jakarta EE / JSR-330) — Spring 비의존
     compileOnly(libs.jakarta.inject.api)

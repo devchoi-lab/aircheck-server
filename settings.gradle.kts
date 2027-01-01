@@ -1,3 +1,8 @@
+pluginManagement {
+    // 모듈이 같이 쓰는 빌드 설정(convention plugin)을 붙인다 (#245)
+    includeBuild("build-logic")
+}
+
 rootProject.name = "aircheck-server"
 
 // 모듈을 추가·삭제할 때 여기 역할 주석도 같이 고친다. (README에 따로 표를 두지 않는다)

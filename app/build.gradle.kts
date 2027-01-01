@@ -1,8 +1,7 @@
 import java.util.Properties
 
 plugins {
-    kotlin("jvm")
-    kotlin("plugin.spring")
+    id("aircheck.spring")
     id("org.springframework.boot")
 }
 

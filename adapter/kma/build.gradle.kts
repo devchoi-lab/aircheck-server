@@ -1,6 +1,5 @@
 plugins {
-    kotlin("jvm")
-    kotlin("plugin.spring")
+    id("aircheck.spring")
     kotlin("plugin.serialization")
 }
 

@@ -1,7 +1,7 @@
 import java.util.Properties
 
 plugins {
-    kotlin("jvm")
+    id("aircheck.kotlin")
 }
 
 dependencies {
